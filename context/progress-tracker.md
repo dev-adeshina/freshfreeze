@@ -1,26 +1,43 @@
 # Progress Tracker
 
-## Current State
+Update this file after every meaningful implementation change.
 
-- **Active unit:** 001-overall-ui-prototype
-- **Status:** COMPLETE
-- **Last updated:** 2026-12-21
+## Current Phase
 
-## Units
+- Phase 1: UI Prototype & Foundations
 
-| Unit | Status | Notes |
-|---|---|---|
-| 001-overall-ui-prototype | COMPLETE | Implemented navigable FRESH FREEZE UI prototype (web + admin + mobile view) using mock/local state only. |
+## Current Goal
 
-## Notes / Decisions
+- Unit 001 complete. Awaiting next instruction (candidate: Unit 002 UI Component System).
 
-- Prototype uses mock/local state only; no backend, DB, auth, payment SDKs, WebSockets, or API integrations.
-- Legal copy is placeholder content pending approval (per spec decision).
-- Customer web, admin, and mobile prototype views live in one prototype workspace (assumption for this unit, as allowed by spec decision).
-- Delivery/contact/order data uses realistic Ibadan/Naira mock examples.
+## Completed
 
-## Evidence
+- Unit 001 — Overall UI Prototype (COMPLETE, 2026-12-21)
+  - Navigable prototype workspace with mock/local-state only flows for customer web, admin, and mobile preview.
+  - Routes/screens: `/`, `/about`, `/contact`, `/privacy-policy`, `/terms`, `/shop`, `/products/{id}`, `/cart`, `/checkout`, `/order-confirmation`, `/account`, `/orders`, `/track-order`, `/admin`, `/admin/catalogue`, `/admin/inventory`, `/admin/orders`, `/admin/fulfilment`, `/admin/delivery`, `/admin/payments`, `/admin/staff`, `/admin/reporting`, `/mobile`.
+  - Checks: `npm run types:check` (pass), `npm run build` (pass), `vendor/bin/pint --format agent routes/web.php` (pass), `php artisan test --compact` (pass, 2 tests / 2 assertions).
 
-- Routes/screens: `/`, `/about`, `/contact`, `/privacy-policy`, `/terms`, `/shop`, `/products/{id}`, `/cart`, `/checkout`, `/order-confirmation`, `/account`, `/orders`, `/track-order`, `/admin`, `/admin/catalogue`, `/admin/inventory`, `/admin/orders`, `/admin/fulfilment`, `/admin/delivery`, `/admin/payments`, `/admin/staff`, `/admin/reporting`, `/mobile`.
-- Checks run: `npm run types:check` (pass), `npm run build` (pass), `vendor/bin/pint --format agent routes/web.php` (pass), `php artisan test --compact` (pass, 2 tests / 2 assertions).
-- Review: confirmed mock-only scope (no backend/DB/auth/payment/WebSocket/API integrations), design tokens applied, responsive web/admin/mobile prototype flows present.
+## In Progress
+
+- None.
+
+## Next Up
+
+- Unit 002 — UI Component System (`context/specs/units/002-ui-component-system.md`).
+
+## Open Questions
+
+- Which legal copy is placeholder vs final, and who approves final legal wording? (from Unit 001)
+- Confirm whether customer web, admin, and mobile prototypes should remain in one workspace or split into separate visual canvases. (current assumption: one workspace)
+
+## Architecture Decisions
+
+- Prototype implemented in the existing Laravel + Inertia React app (no new dependencies) using mock/local state only.
+- Design tokens from `context/ui-context.md` mapped into `resources/css/app.css` (`@theme` variables); Inter/Manrope loaded via Vite fonts config.
+- Mobile prototype delivered as a dedicated `/mobile` screen inside the same workspace for fast review.
+
+## Session Notes
+
+- No backend, database, auth, payment, WebSocket, or real API integrations were added (per Unit 001 scope).
+- Small polish committed after review: cart state persisted to `localStorage` for prototype navigation continuity (`a86798a` on `main`, pushed).
+- Resume by reading `context/specs/units/002-ui-component-system.md` and confirming dependencies/scope before starting.
