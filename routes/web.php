@@ -2,21 +2,34 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'prototype/Experience', ['screen' => 'home'])->name('home');
-Route::inertia('/about', 'prototype/Experience', ['screen' => 'about'])->name('about');
-Route::inertia('/contact', 'prototype/Experience', ['screen' => 'contact'])->name('contact');
-Route::inertia('/privacy-policy', 'prototype/Experience', ['screen' => 'privacy'])->name('privacy');
-Route::inertia('/terms', 'prototype/Experience', ['screen' => 'terms'])->name('terms');
+/*
+|--------------------------------------------------------------------------
+| Customer web foundation (Unit 003)
+|--------------------------------------------------------------------------
+| Public marketing + customer shopping/account routes. Pages render with mock
+| data adapters and the shared UI system (no live backend API assumptions).
+*/
+Route::inertia('/', 'customer/Home')->name('home');
+Route::inertia('/about', 'customer/About')->name('about');
+Route::inertia('/contact', 'customer/Contact')->name('contact');
+Route::inertia('/privacy-policy', 'customer/PrivacyPolicy')->name('privacy');
+Route::inertia('/terms', 'customer/Terms')->name('terms');
 
-Route::inertia('/shop', 'prototype/Experience', ['screen' => 'shop'])->name('shop');
-Route::inertia('/products/{id}', 'prototype/Experience', ['screen' => 'product'])->name('product');
-Route::inertia('/cart', 'prototype/Experience', ['screen' => 'cart'])->name('cart');
-Route::inertia('/checkout', 'prototype/Experience', ['screen' => 'checkout'])->name('checkout');
-Route::inertia('/order-confirmation', 'prototype/Experience', ['screen' => 'confirmation'])->name('confirmation');
-Route::inertia('/account', 'prototype/Experience', ['screen' => 'account'])->name('account');
-Route::inertia('/orders', 'prototype/Experience', ['screen' => 'orders'])->name('orders');
-Route::inertia('/track-order', 'prototype/Experience', ['screen' => 'track-order'])->name('track-order');
+Route::inertia('/shop', 'customer/Catalogue')->name('shop');
+Route::get('/products/{id}', fn (string $id) => inertia('customer/ProductDetail', ['id' => $id]))->name('product');
+Route::inertia('/cart', 'customer/Cart')->name('cart');
+Route::inertia('/checkout', 'customer/Checkout')->name('checkout');
+Route::inertia('/order-confirmation', 'customer/OrderConfirmation')->name('confirmation');
+Route::inertia('/account', 'customer/Profile')->name('account');
+Route::inertia('/profile', 'customer/Profile')->name('profile');
+Route::inertia('/orders', 'customer/Orders')->name('orders');
+Route::inertia('/track-order', 'customer/TrackOrder')->name('track-order');
 
+/*
+|--------------------------------------------------------------------------
+| Existing prototype/admin/mobile routes (kept from Unit 001)
+|--------------------------------------------------------------------------
+*/
 Route::inertia('/admin', 'prototype/Experience', ['screen' => 'admin-dashboard'])->name('admin.dashboard');
 Route::inertia('/admin/catalogue', 'prototype/Experience', ['screen' => 'admin-catalogue'])->name('admin.catalogue');
 Route::inertia('/admin/inventory', 'prototype/Experience', ['screen' => 'admin-inventory'])->name('admin.inventory');
@@ -30,3 +43,5 @@ Route::inertia('/admin/reporting', 'prototype/Experience', ['screen' => 'admin-r
 Route::inertia('/mobile', 'prototype/Experience', ['screen' => 'mobile'])->name('mobile');
 
 Route::inertia('/ui-system', 'ui-system/Showcase')->name('ui-system');
+
+Route::fallback(fn () => inertia('customer/NotFound'));
