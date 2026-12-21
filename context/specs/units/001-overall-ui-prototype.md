@@ -1,7 +1,7 @@
 # Unit 001: Overall UI Prototype
 
 - **Status:** Not started
-- **Build order:** 1 of 43
+- **Build order:** 1 of 40
 - **System boundary:** UI/UX prototype boundary
 - **Visible result:** One navigable, high-fidelity FRESH FREEZE prototype showing the agreed customer, admin and mobile experiences using mock data.
 - **Unit type:** Prototype
@@ -10,13 +10,15 @@
 
 Deliver the visible result above within this unit's system boundary. Implement only the scope listed here. Treat this file as the acceptance contract for the unit.
 
+
+> **Repository boundary:** This specification belongs to the main FRESH FREEZE Laravel monolith repository. The Laravel application, integrated React frontend, admin experience, central database, business rules and versioned API remain within this repository. NativePHP mobile implementation belongs to the separate mobile repository. WhatsApp is an integration channel connected to this monolith, not a second backend.
+
 ## 2. Scope
 
 - Create the public marketing experience: landing page, animated/interative hero, product/category highlights, how it works, CTA sections, testimonials, about preview and footer.
 - Prototype About, Contact, Privacy Policy and Terms pages.
 - Prototype the customer commerce journey: home, category/search results, product detail, cart, checkout, account/profile, order history and order tracking.
 - Prototype key admin views: dashboard, catalogue, inventory, orders, fulfilment/weighing, delivery, payments, staff and reporting.
-- Prototype the customer mobile experience using the supplied mobile references as the primary structure; use the desktop reference for the marketing composition only.
 - Use realistic Ibadan products, Naira prices, delivery zones, order states and sample content.
 - Make navigation, selectors, tabs, menus, cart controls and representative states interactive using local/mock state only.
 
@@ -123,7 +125,7 @@ Before marking this unit complete:
 ## 7. Decisions to Confirm
 
 - Confirm which legal copy is placeholder content and who approves final legal wording.
-- Confirm whether customer web, admin and mobile prototypes will live in one prototype workspace or separate visual canvases.
+- Keep this prototype scoped to the Laravel monolith's React customer web experience and admin experience. NativePHP mobile visuals belong to the separate mobile repository specification sequence.
 
 Resolve only decisions that block this unit. Do not expand the unit to settle unrelated future questions. Where a decision remains open, preserve the boundary and document the assumption before proceeding.
 

@@ -66,4 +66,13 @@ Route::inertia('/mobile', 'prototype/Experience', ['screen' => 'mobile'])->name(
 
 Route::inertia('/ui-system', 'ui-system/Showcase')->name('ui-system');
 
-Route::fallback(fn () => Inertia::render('customer/NotFound')->toResponse(request())->setStatusCode(404));
+Route::fallback(function () {
+    if (request()->is('api/*')) {
+        return response()->json([
+            'message' => 'Route not found.',
+            'errors' => (object) [],
+        ], 404);
+    }
+
+    return Inertia::render('customer/NotFound')->toResponse(request())->setStatusCode(404);
+});

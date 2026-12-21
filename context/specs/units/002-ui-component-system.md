@@ -1,7 +1,7 @@
 # Unit 002: UI Component System
 
 - **Status:** Not started
-- **Build order:** 2 of 43
+- **Build order:** 2 of 40
 - **System boundary:** Customer/admin web UI component boundary
 - **Visible result:** A reusable web component set with documented variants and states, used by the customer and admin web interfaces.
 - **Unit type:** Implementation
@@ -9,6 +9,9 @@
 ## 1. Objective
 
 Deliver the visible result above within this unit's system boundary. Implement only the scope listed here. Treat this file as the acceptance contract for the unit.
+
+
+> **Repository boundary:** This specification belongs to the main FRESH FREEZE Laravel monolith repository. The Laravel application, integrated React frontend, admin experience, central database, business rules and versioned API remain within this repository. NativePHP mobile implementation belongs to the separate mobile repository. WhatsApp is an integration channel connected to this monolith, not a second backend.
 
 ## 2. Scope
 
