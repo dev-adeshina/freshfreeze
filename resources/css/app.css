@@ -1,0 +1,121 @@
+@import 'tailwindcss';
+
+@source '../views';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-heading: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+
+    --color-brand-50: #F0F7FF;
+    --color-brand-100: #E1EFFF;
+    --color-brand-200: #BFDBFE;
+    --color-brand-300: #8EC5FF;
+    --color-brand-400: #55A5F5;
+    --color-brand-500: #2687EF;
+    --color-brand-600: #1475E8;
+    --color-brand-700: #0D5FC7;
+    --color-brand-800: #104DA0;
+    --color-brand-900: #123D78;
+    --color-brand-950: #0B264B;
+
+    --color-background: #F4F7FB;
+    --color-background-soft: #EFF4FA;
+    --color-background-muted: #EAF0F7;
+    --color-surface: #FFFFFF;
+    --color-surface-elevated: #FFFFFF;
+    --color-surface-soft: #F8FAFD;
+    --color-surface-blue: #EAF4FF;
+    --color-surface-cold: #EAF9FF;
+
+    --color-text-primary: #172B4D;
+    --color-text-secondary: #52647A;
+    --color-text-muted: #8291A5;
+    --color-text-disabled: #B0BBC9;
+    --color-text-inverse: #FFFFFF;
+    --color-text-brand: #1269D3;
+    --color-text-price: #075FC6;
+
+    --color-border: #E3EAF2;
+    --color-border-light: #EEF2F7;
+    --color-border-strong: #CBD7E5;
+    --color-border-brand: #9BC8FA;
+    --color-border-focus: #2687EF;
+
+    --color-success: #159768;
+    --color-success-bg: #E9F8F0;
+    --color-warning: #D99319;
+    --color-warning-bg: #FFF6E5;
+    --color-danger: #DC4545;
+    --color-danger-bg: #FFF0F0;
+    --color-info: #1875D1;
+    --color-info-bg: #EAF4FF;
+    --color-processing: #2687EF;
+    --color-processing-bg: #EAF4FF;
+    --color-neutral: #77869A;
+    --color-neutral-bg: #F0F3F7;
+
+    --color-ice-50: #F0FBFF;
+    --color-ice-100: #DDF5FF;
+    --color-ice-300: #7ED8F5;
+    --color-ice-500: #20B9E8;
+    --color-ice-700: #087FAE;
+    --color-freshness: #159768;
+    --color-quality: #1475E8;
+
+    --color-promo: #F2A900;
+    --color-promo-soft: #FFF5D9;
+    --color-price-original: #8995A5;
+    --color-price-discount: #D94B44;
+    --color-rating: #F5B82E;
+
+    --shadow-xs: 0 1px 2px rgba(15, 35, 65, 0.04);
+    --shadow-sm: 0 2px 6px rgba(15, 35, 65, 0.05);
+    --shadow-md: 0 4px 12px rgba(15, 35, 65, 0.08);
+    --shadow-lg: 0 8px 24px rgba(15, 35, 65, 0.10);
+    --shadow-xl: 0 16px 40px rgba(15, 35, 65, 0.12);
+    --shadow-brand: 0 6px 18px rgba(20, 117, 232, 0.22);
+
+    --radius-xs: 4px;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 20px;
+    --radius-2xl: 24px;
+    --radius-3xl: 32px;
+}
+
+:root {
+    color-scheme: light;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    background: var(--color-background);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+}
+
+@keyframes floaty {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-8px); }
+}
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes shimmer {
+    0% { background-position: -400px 0; }
+    100% { background-position: 400px 0; }
+}
+
+.animate-floaty { animation: floaty 5s ease-in-out infinite; }
+.animate-fade-up { animation: fadeUp .6s ease-out both; }
+.skeleton {
+    background: linear-gradient(90deg, #edf2f8 25%, #f8fbff 37%, #edf2f8 63%);
+    background-size: 800px 100%;
+    animation: shimmer 1.4s infinite linear;
+}
