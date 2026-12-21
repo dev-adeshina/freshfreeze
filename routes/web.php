@@ -28,3 +28,5 @@ Route::inertia('/admin/staff', 'prototype/Experience', ['screen' => 'admin-staff
 Route::inertia('/admin/reporting', 'prototype/Experience', ['screen' => 'admin-reporting'])->name('admin.reporting');
 
 Route::inertia('/mobile', 'prototype/Experience', ['screen' => 'mobile'])->name('mobile');
+
+Route::inertia('/ui-system', 'ui-system/Showcase')->name('ui-system');
