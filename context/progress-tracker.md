@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 002 complete. Awaiting next instruction (candidate: Unit 003 Customer Web Application Foundation).
+- Unit 003 complete. Awaiting next instruction.
 
 ## Completed
 
@@ -23,28 +23,36 @@ Update this file after every meaningful implementation change.
   - Uses existing Tailwind + semantic tokens from `resources/css/app.css`; no new dependencies; no business logic/API calls.
   - Checks: `npm run types:check` (pass), `npm run build` (pass), `vendor/bin/pint --format agent routes/web.php` (pass), `php artisan test --compact` (pass, 2 tests / 2 assertions).
 
+- Unit 003 — Customer Web Application Foundation (COMPLETE, 2026-12-21)
+  - Customer web foundation built in existing Laravel + Inertia React app (integrated app; no separate SPA, no new deps).
+  - Routes/pages: `/` home, `/shop` catalogue, `/products/{id}` detail, `/cart`, `/checkout`, `/order-confirmation`, `/account`+`/profile`, `/orders`, `/track-order`, `/about`, `/contact`, `/privacy-policy`, `/terms`; unknown routes render `customer/NotFound` via fallback.
+  - Shared layouts: `resources/js/layouts/PublicLayout.tsx` (responsive header/footer/mobile nav) and `resources/js/layouts/AccountLayout.tsx` (account sub-nav).
+  - Mock adapters: `resources/js/data/customer/catalog.ts`, `resources/js/data/customer/cart.ts` (localStorage mock cart). Pages use shared UI system components/tokens; no live API/auth/server integration.
+  - Checks: `npm run types:check` (pass), `npm run build` (pass), `vendor/bin/pint --format agent routes/web.php` (pass), `php artisan test --compact` (pass, 2 tests / 2 assertions). Route smoke (local serve+curl): all defined customer routes returned 200; unknown route returned 404 and rendered NotFound page. Browser logs showed no console errors on primary pages.
+
 ## In Progress
 
 - None.
 
 ## Next Up
 
-- Unit 003 — Customer Web Application Foundation (`context/specs/units/003-customer-web-application-foundation.md`).
+- Confirm next unit with user (next in build order after Unit 003).
 
 ## Open Questions
 
 - Which legal copy is placeholder vs final, and who approves final legal wording? (from Unit 001)
 - Confirm whether customer web, admin, and mobile prototypes should remain in one workspace or split into separate visual canvases. (current assumption: one workspace)
-- Confirm whether Unit 003 expects a separate customer web app/foundation beyond the existing Laravel+Inertia React setup.
 
 ## Architecture Decisions
 
 - Prototype implemented in the existing Laravel + Inertia React app (no new dependencies) using mock/local state only.
 - Design tokens from `context/ui-context.md` mapped into `resources/css/app.css` (`@theme` variables); Inter/Manrope loaded via Vite fonts config.
 - Unit 002 component system is implemented as composable React wrappers in `resources/js/components/ui-system/` (no generated UI library modification, no new UI framework).
+- Unit 003 customer foundation uses the same Laravel+Inertia React app and Inertia routes (resolved spec decision: integrated app, not separate SPA); mock adapters used for rendering without backend APIs.
 
 ## Session Notes
 
-- No backend, database, auth, payment, WebSocket, or real API integrations were added (per Unit 001/002 scope).
+- No backend, database, auth, payment, WebSocket, or real API integrations were added (per Unit 001-003 scope).
 - `/ui-system` is the component showcase route for review.
-- Resume by reading `context/specs/units/003-customer-web-application-foundation.md` and confirming scope/dependencies before starting.
+- Admin/mobile prototype routes remain available under existing `/admin/*` and `/mobile` paths.
+- Resume by confirming the next requested unit/spec before starting.
