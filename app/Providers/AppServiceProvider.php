@@ -2,10 +2,15 @@
 
 namespace App\Providers;
 
+use App\Domains\Identity\Support\PhoneNumber;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
@@ -24,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureRateLimiting();
     }
 
     /**
@@ -46,5 +52,29 @@ class AppServiceProvider extends ServiceProvider
                 ->uncompromised()
             : null,
         );
+    }
+
+    protected function configureRateLimiting(): void
+    {
+        RateLimiter::for('staff-login', function (Request $request) {
+            $email = Str::transliterate(Str::lower((string) $request->input('email')));
+
+            return Limit::perMinute(5)->by($email.'|'.$request->ip());
+        });
+
+        RateLimiter::for('customer-otp', function (Request $request) {
+            $phone = PhoneNumber::normalize((string) $request->input('phone', ''));
+
+            return [
+                Limit::perMinute(3)->by('otp-request:'.$phone.'|'.$request->ip()),
+                Limit::perHour(10)->by('otp-request-hour:'.$phone.'|'.$request->ip()),
+            ];
+        });
+
+        RateLimiter::for('customer-otp-verify', function (Request $request) {
+            $phone = PhoneNumber::normalize((string) $request->input('phone', ''));
+
+            return Limit::perMinute(5)->by('otp-verify:'.$phone.'|'.$request->ip());
+        });
     }
 }

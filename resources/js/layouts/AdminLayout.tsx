@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import type { PropsWithChildren, ReactNode } from 'react';
 import { useState } from 'react';
 import { Dropdown } from '../components/ui-system';
@@ -182,8 +182,7 @@ export default function AdminLayout({
                   </span>
                 }
                 items={[
-                  { key: 'profile', label: 'Profile (presentation only)' },
-                  { key: 'signout', label: 'Sign out (presentation only)' },
+                  { key: 'logout', label: 'Sign out', onSelect: () => router.post('/admin/logout') },
                 ]}
               />
             </div>

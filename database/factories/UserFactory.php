@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\AccountType;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -27,10 +28,42 @@ class UserFactory extends Factory
         return [
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
+            'phone' => null,
+            'account_type' => AccountType::Staff,
+            'is_active' => true,
             'email_verified_at' => now(),
+            'phone_verified_at' => null,
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
         ];
+    }
+
+    public function staff(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'account_type' => AccountType::Staff,
+            'phone' => null,
+            'email' => $attributes['email'] ?? fake()->unique()->safeEmail(),
+            'password' => static::$password ??= Hash::make('password'),
+        ]);
+    }
+
+    public function customer(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'account_type' => AccountType::Customer,
+            'email' => null,
+            'phone' => $attributes['phone'] ?? '+2348'.fake()->numerify('#########'),
+            'password' => null,
+            'phone_verified_at' => now(),
+        ]);
+    }
+
+    public function inactive(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_active' => false,
+        ]);
     }
 
     /**

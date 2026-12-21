@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Units 001–005 (revised plan) complete. Awaiting next instruction.
+- Unit 006 complete: identity and access management implemented and verified.
 
 ## Completed
 
@@ -39,13 +39,26 @@ Update this file after every meaningful implementation change.
   - Routes/pages: dashboard, login, products, inventory, orders, fulfilment, delivery, payments, customers, staff, reports; reusable table/filter/form/detail patterns with loading/empty/error states.
   - Sign-in is presentation-only; no staff auth/permissions/business operations.
 
+- Unit 006 — Identity and Access Management (COMPLETE, 2026-12-21)
+  - Approved decisions: customer phone + WhatsApp OTP, staff email + password, Laravel Sanctum personal access tokens for API clients, staff 2FA not mandatory.
+  - Separate guards: `web` (customer), `staff` (admin), `sanctum` (API). Account type middleware blocks cross-context access; inactive accounts are denied.
+  - Customer flows: web login (`/customer/login` → OTP verify) and API OTP request/verify with Sanctum token issuance and logout/token revocation.
+  - Staff flows: `/admin/login`, `/admin/logout` and email-based password reset (`/admin/forgot-password`, `/admin/reset-password/{token}`) with audit hooks.
+  - RBAC: roles, permissions and role-user/permission-role pivots; a staff account can hold multiple roles and receives the union of permissions via `User::hasPermission()`. `EnsurePermission` middleware protects the real `PUT /admin/staff/{user}/roles` capability; customer API tokens require the `customer:access` Sanctum ability.
+  - Staff password recovery is scoped to active staff accounts; non-staff/inactive emails do not receive links and cannot complete a reset.
+  - Audit: `authentication_audits` records sign-in, sign-out, OTP, password-reset and role-change events with identifier/IP/user-agent; OTP codes are stored hashed, capped at five failed attempts, and no secret is written to notifications, logs or audit metadata. OTP and login rate-limit keys are normalized to prevent format-based bypass.
+  - API errors: consistent `{message, errors}` JSON with 401 for unauthenticated and 403 for unauthorized requests.
+  - New dependencies: `laravel/sanctum` (required for the approved API token mechanism).
+  - Known follow-up (not a Unit 006 blocker): a WhatsApp delivery provider must be selected and wired before real customers can receive OTP codes. The `database` notification channel is a provider-agnostic, testable stand-in and deliberately omits the code.
+  - Checks: `php artisan test --compact` (pass, 51 tests / 325 assertions), `npm run types:check` (pass), `npm run build` (pass), `vendor/bin/pint --dirty --format agent` (pass).
+
 ## In Progress
 
 - None.
 
 ## Next Up
 
-- Confirm next unit with the user (revised build order: Unit 006 Identity and Access Management).
+- Unit 007 per the revised plan.
 
 ## Open Questions
 
@@ -60,12 +73,13 @@ Update this file after every meaningful implementation change.
 - Unit 003 (revised) Laravel foundation keeps the monolith structure and adds `/api/v1` API grouping + health endpoint with a documented JSON `{message, errors}` error/validation convention for API requests. Domain ownership folders were created under `app/Domains/*` as placeholders only (no speculative services).
 - Unit 004 (revised) customer foundation uses the same Laravel+Inertia React app and Inertia routes (integrated app, not separate SPA); mock adapters used for rendering without backend APIs.
 - Unit 005 (revised) admin foundation uses Laravel-rendered Inertia React pages in the same app rather than a separately mounted React admin SPA; the admin shell is a dedicated layout, not a second design system. Original admin prototype routes were relocated to `/prototype/admin/*` so canonical `/admin/*` paths can render the foundation.
-- Revised spec pack (40-unit renumbered plan) is present alongside older numbered unit files in this working tree; tracker/progress entries are aligned to revised Units 001–005.
+- Revised spec pack (40-unit renumbered plan) is present alongside older numbered unit files in this working tree; tracker/progress entries are aligned to revised Units 001–006.
+- Unit 006 uses Laravel Sanctum personal access tokens for API auth; staff web auth uses the `staff` session guard and customer web auth uses the `web` guard. Customer OTP codes are hashed at rest and WhatsApp code delivery is a provider-agnostic database notification until the WhatsApp provider is selected.
 
 ## Session Notes
 
-- No business-domain backend behavior, real auth/permissions, payment, WhatsApp, or WebSocket integrations were added beyond the Unit 003 foundation skeleton (health endpoint + API error format + domain folder scaffolding).
+- Unit 006 added real identity and access behavior (auth contexts, OTP, password login/reset, RBAC, audit hooks, Sanctum API tokens). Business-domain operations (catalogue, pricing, inventory, cart, orders, payments, fulfilment, delivery), WhatsApp provider delivery and WebSocket integrations remain outside implemented scope.
 - `/ui-system` is the component showcase route for review.
 - Admin prototype routes remain available under `/prototype/admin/*`; the mobile preview remains at `/mobile`.
 - Live MySQL credentials/socket auth were not available in this environment for a direct clean MySQL migration run; clean migration was verified on a fresh SQLite file as a compatibility smoke check and MySQL config remains documented.
-- Resume by confirming next requested unit/spec before starting.
+- Resume by confirming next requested unit/spec before starting. Unit 007 is next per the revised plan.

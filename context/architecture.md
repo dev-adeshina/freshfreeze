@@ -1,53 +1,282 @@
 # FRESH FREEZE — Architecture
 
+**Status:** Approved architectural baseline  
+**Scope:** Main Laravel monolith repository  
+**Date:** 2026-12-21
+
+---
+
 ## 1. Architecture Overview
 
-FRESH FREEZE will be built as a **Laravel modular monolith** using an API-first approach. The application will serve a React customer web experience, NativePHP customer mobile applications for Android and iOS, and a Laravel-based administrative interface. WhatsApp ordering will connect to the same backend and use the same product, inventory, order and payment rules as other sales channels.
+FRESH FREEZE is built as a **Laravel modular monolith** using an API-first backend architecture.
 
-The initial business operation is limited to one FRESH FREEZE warehouse in Ibadan. The application manages stock owned by FRESH FREEZE; it is not a multi-vendor marketplace. Business capabilities are separated into internal domains, but they are deployed as one Laravel application rather than as independently deployed microservices.
+The main repository contains one Laravel application and one deployable web/backend system. It owns the authoritative business logic, MySQL database, integrated React customer web frontend, administrative interface, versioned REST API and business integrations.
 
-The key architecture priorities are correctness of inventory and payments, understandable fulfilment workflows, maintainability by a solo developer, and avoiding infrastructure that the startup does not currently need.
+The NativePHP customer mobile application lives in a separate repository. It communicates with the main Laravel application through the versioned REST API and acts as a client, not a second backend.
 
-## 2. Stack
+WhatsApp ordering is an integration channel connected to the main Laravel application. WhatsApp-originated orders use the same central business services and validation rules as web-originated orders.
+
+The initial business operation is limited to one FRESH FREEZE warehouse in Ibadan. The application manages stock owned by FRESH FREEZE; it is not a multi-vendor marketplace.
+
+Business capabilities are separated into internal domains but deployed as one Laravel application rather than independently deployed microservices.
+
+### Architectural priorities
+
+1. Correct inventory, pricing, payment and order processing.
+2. One authoritative source of business data.
+3. Consistent business rules across web, mobile and WhatsApp.
+4. Explicit repository and domain ownership.
+5. Maintainability by a solo developer.
+6. Secure customer and staff access.
+7. Reliable fulfilment and delivery workflows.
+8. Avoiding unnecessary infrastructure and premature complexity.
+
+---
+
+## 2. Confirmed Repository Architecture
+
+### 2.1 Main repository — Laravel modular monolith
+
+The main FRESH FREEZE repository owns one Laravel application and one deployable web/backend system.
+
+It owns:
+
+- Laravel application structure and domain/business logic.
+- One authoritative MySQL database.
+- Integrated React customer-facing web frontend.
+- Administrative interface within the same application.
+- Versioned REST API, initially `/api/v1/`.
+- Customer and staff identity and authorization policies.
+- Product catalogue, pricing and inventory rules.
+- Cart, checkout and order processing.
+- Payment integrations and payment state.
+- Fulfilment and delivery rules.
+- WhatsApp integration and webhook handling.
+- Queue processing and notification infrastructure.
+- Audit records and reporting.
+- Monitoring and deployment configuration.
+
+The React frontend is part of the Laravel monolith. It is not a separately owned or independently deployed customer web application.
+
+Do not introduce:
+
+- A separate React web repository.
+- A second web backend.
+- A separately deployed customer web application.
+- A second authoritative database.
+- Microservices for the initial architecture.
+
+### 2.2 Separate repository — NativePHP mobile application
+
+The NativePHP mobile application has its own Laravel project and its own repository.
+
+It owns:
+
+- NativePHP application runtime and mobile-specific Laravel project structure.
+- Mobile navigation, screens and presentation.
+- Device integration and platform-specific behaviour.
+- Mobile API client.
+- Mobile session handling and safe device credential storage.
+- Mobile-side push-notification registration and handling.
+- Local presentation cache within approved limits.
+- Mobile tests.
+- Android and iOS build, signing and release processes.
+
+The mobile repository does not own:
+
+- The authoritative business database.
+- Product, pricing, inventory or availability rules.
+- Cart totals or checkout authority.
+- Payment verification.
+- Order state transitions.
+- Customer or staff authorization policies.
+- Fulfilment or delivery business rules.
+- Main application payment or inventory processing.
+
+The mobile application communicates with the main monolith through its versioned API. It is a client, not a second backend.
+
+### 2.3 WhatsApp integration
+
+WhatsApp is an integration channel connected to the main Laravel monolith.
+
+The main application is responsible for:
+
+- Receiving and verifying inbound WhatsApp webhooks.
+- Resolving customer and conversation identity according to approved authentication rules.
+- Retrieving authoritative product, pricing and availability information.
+- Processing WhatsApp-originated order requests.
+- Invoking the same checkout, payment, inventory and order services used by the web application.
+- Recording communication metadata and relevant message status.
+- Dispatching outgoing WhatsApp messages.
+
+WhatsApp does not own a separate:
+
+- Product catalogue.
+- Pricing implementation.
+- Inventory database.
+- Order database.
+- Checkout workflow.
+- Payment verification implementation.
+
+The WhatsApp provider is an external integration. Its provider-specific behaviour must remain at the integration boundary rather than spreading into business domains.
+
+### 2.4 Communication model
+
+```text
+                     MAIN REPOSITORY
+                 FRESH FREEZE LARAVEL MONOLITH
+       +------------------------------------------------+
+       | Laravel domain services                        |
+       | Authoritative MySQL database                   |
+       |                                                |
+       | Integrated React customer web frontend        |
+       | Administrative interface                       |
+       | Versioned REST API: /api/v1/                   |
+       |                                                |
+       | Payment, inventory, pricing, orders            |
+       | Fulfilment, delivery and reporting             |
+       | WhatsApp integration and webhooks              |
+       | Queue and notification infrastructure         |
+       +-----------------------+------------------------+
+                               |
+                       Authenticated API
+                         /           \
+                        /             \
+       +-------------------------+  +----------------------+
+       | SEPARATE MOBILE REPO    |  | WHATSAPP PROVIDER    |
+       |                         |  |                      |
+       | NativePHP Laravel app   |  | WhatsApp messages   |
+       | Mobile screens          |  | Inbound webhooks     |
+       | API client              |  | Outbound messages    |
+       | Device integration      |  |                      |
+       +-------------------------+  +----------------------+
+```
+
+### 2.5 Repository ownership rule
+
+Use this rule when deciding where to implement a requirement:
+
+- If it changes authoritative business data or business rules, implement it in the main Laravel monolith.
+- If it concerns the native mobile experience, device lifecycle or platform-specific behaviour, implement it in the NativePHP repository.
+- If it spans both repositories, define the main application's API contract first, then implement the coordinated mobile client changes.
+
+A mobile requirement does not authorize duplicating server-side business logic in the mobile repository.
+
+---
+
+## 3. API Contract Ownership and Coordination
+
+The main Laravel repository owns and versions the API contract.
+
+The NativePHP repository consumes that contract. It must not silently invent endpoints, request fields, response fields or server-side behaviour.
+
+The initial API prefix is:
+
+```text
+/api/v1/
+```
+
+### 3.1 API contract responsibilities
+
+The main repository is responsible for defining, implementing, documenting and testing:
+
+- Authentication and logout/revocation.
+- Customer profile and address ownership.
+- Catalogue, categories, product variations and media.
+- Current pricing and quantity rules.
+- Stock and pre-order availability.
+- Cart operations and server-side recalculation.
+- Checkout and delivery-zone validation.
+- Order creation and customer order history.
+- Payment initiation and provider handoff.
+- Payment callback and status verification.
+- Customer-safe order tracking.
+- Notification preferences and device-token registration.
+- Validation errors and authentication errors.
+- Standard response envelopes.
+- Pagination and filtering conventions.
+- Rate limits and idempotency behaviour.
+
+### 3.2 API compatibility rules
+
+1. Do not silently change response fields, enum values, validation semantics or authentication requirements.
+2. Prefer additive, backward-compatible API changes.
+3. Breaking changes require an explicit compatibility and versioning plan.
+4. Coordinate breaking API changes with the mobile release process.
+5. Document the minimum supported API version for each mobile release.
+6. Do not make the mobile application authoritative for prices, stock, payment status, order status or eligibility.
+7. Do not treat cached mobile data as proof of current business state.
+
+### 3.3 Open API contract decisions
+
+The following remain to be defined:
+
+- Exact endpoint paths and payload schemas.
+- Response envelope and error-code conventions.
+- Pagination and filtering conventions.
+- Payment redirect/deep-link return and verification sequence.
+- Device-token provider and server-side push dispatch provider.
+- Offline cache scope and conflict policy.
+
+These must be documented in the main repository before the relevant implementation is finalized.
+
+---
+
+## 4. Technology Stack
 
 | Layer | Technology | Role / notes |
 |---|---|---|
-| Backend application | Laravel | Main application, business rules, web routes, API endpoints, integrations and administrative workflows. |
-| Architecture | Modular monolith; domain-oriented organization | Keeps business capabilities separated inside one deployable application. Microservices are not part of the initial design. |
-| Backend language | PHP | Implementation language used by Laravel. The PHP version is to be selected to match the chosen Laravel release and hosting environment. |
-| Database | MySQL | Primary system of record for customers, products, inventory, orders, payments, delivery assignments, permissions and audit records. |
-| Customer web application | React | Customer-facing browser experience. It communicates with the Laravel backend. Whether it is deployed as a separate SPA or built into the Laravel repository is not yet decided. |
-| Customer mobile applications | NativePHP | Customer-facing Android and iOS applications. They use the versioned Laravel API for server-side data and actions. |
-| Administrative interface | Laravel | Staff use a web-based administrative interface to manage products, inventory, orders, payments and deliveries. The specific UI approach (for example, Blade or another Laravel-compatible frontend) is still to be selected. |
-| HTTP API | Versioned REST API (`/api/v1/`) | Serves the mobile applications and external integrations such as WhatsApp. The API is the supported backend boundary for these clients. |
-| Real-time updates | Laravel Reverb | Delivers selected real-time events, especially order progress and relevant administrative notifications. It is not the source of truth for business state. |
-| Background processing | Laravel Queues | Runs work that does not need to block a customer or staff request, such as notifications and integration processing. The queue backend/driver is not yet selected. |
-| Cache | Laravel Cache abstraction; backend TBD | Holds temporary or derived data only. No cache backend, including Redis, has been selected. Cached values must never be treated as authoritative inventory, payment or order state. |
-| Payment integrations | Paystack and Flutterwave drivers behind a shared payment contract | Allows the active gateway for new transactions to be changed without rewriting order-processing logic. Bank transfer is also supported, with manual and automatic verification paths to be defined. |
-| WhatsApp integration | One selected WhatsApp Business/API provider initially | Receives and sends WhatsApp messages and connects WhatsApp orders to the central application. Provider selection is still open. The integration should not be treated as an interchangeable-driver platform unless that need is established. |
-| File storage | Laravel filesystem; local storage and/or Cloudinary | Stores product images and videos and other uploaded media. The production default and backup strategy are still to be selected. |
-| Hosting | DigitalOcean VPS (intended) | Initial application hosting target. Exact server sizing, deployment topology and managed services remain to be decided. |
-| Monitoring and operations | Application monitoring, error tracking, queue monitoring and automated database backups | Provides visibility into production failures and supports recovery. The specific service/tool choices are still open. |
+| Main backend | Laravel | Main application, business rules, web routes, API endpoints, integrations and administrative workflows. |
+| Architecture | Modular monolith; domain-oriented organization | Separates business capabilities inside one deployable application. |
+| Backend language | PHP | Implementation language. Version must match the selected Laravel release and hosting environment. |
+| Database | MySQL | Authoritative system of record for business data. |
+| Customer web frontend | React integrated into Laravel | Customer-facing browser experience within the main repository and deployment. |
+| Customer mobile application | NativePHP | Separate mobile application and repository consuming the main API. |
+| Administrative interface | Laravel | Staff-facing administrative interface within the main application. Specific rendering/UI conventions remain to be selected. |
+| HTTP API | Versioned REST API (`/api/v1/`) | Backend boundary for the NativePHP mobile app and supported external integrations. |
+| Real-time updates | Laravel Reverb | Delivers selected real-time events. Not the source of truth for business state. |
+| Background processing | Laravel Queues | Runs notifications, integration processing and other asynchronous work. |
+| Cache | Laravel Cache abstraction | Temporary and derived data only. Backend remains undecided. |
+| Payment integrations | Paystack and Flutterwave | Payment providers behind a shared payment contract. |
+| Bank transfers | Manual and intended automatic verification | Exact automatic verification provider and workflow remain undecided. |
+| WhatsApp integration | One selected WhatsApp Business/API provider initially | Connects WhatsApp conversations and orders to the main application. |
+| File storage | Laravel filesystem | Stores product media and approved operational attachments. Production disk remains undecided. |
+| Hosting | DigitalOcean VPS (intended) | Initial hosting target. Exact topology and server sizing remain undecided. |
+| Monitoring and operations | Application monitoring, error tracking, queue monitoring and database backups | Production visibility and recovery. Specific service choices remain open. |
 
-### Technology decisions not yet finalized
+### 4.1 Approved authentication decisions
 
-The following choices are intentionally left open rather than assumed:
+The following authentication decisions are approved and implemented in Unit 006:
 
-- Phone-number authentication method: WhatsApp OTP or phone number and password.
-- Administrator two-factor authentication.
-- Authentication/session/token implementation for the API and separate staff/customer entry points.
-- React deployment structure and the administrative UI rendering approach.
-- Queue backend/driver and cache backend.
-- WhatsApp provider and the exact supported WhatsApp ordering capabilities.
-- Production file-storage default: local storage, Cloudinary or another supported disk.
-- Exact mobile offline capabilities and local persistence approach.
+- Customer authentication uses phone number with WhatsApp OTP.
+- Staff authentication uses email and password through a separate staff login flow.
+- API clients authenticate with Laravel Sanctum personal access tokens.
+- Staff two-factor authentication is not mandatory in the current unit.
+
+### 4.2 Technology decisions not yet finalized
+
+The following decisions must not be treated as approved until explicitly resolved:
+
+- Exact React/Laravel integration conventions.
+- Administrative UI rendering approach.
+- Queue backend/driver.
+- Cache backend.
+- WhatsApp provider and supported capabilities.
+- Production file-storage disk and backup strategy.
+- Mobile offline capabilities and local persistence.
+- Push notification provider.
 - Automated bank-transfer verification provider.
+- Exact hosting and deployment topology.
 
-## 3. System Boundaries and Code Ownership
+The repository boundaries and ownership rules in Section 2 are approved and must not be reopened as unresolved decisions.
 
-Business rules belong to the domain responsible for them. Controllers, API resources and UI components should translate requests and responses; they should not become the primary location for business logic.
+---
 
-A practical initial Laravel structure is:
+## 5. Main Laravel Application Structure
+
+The main application uses a modular, domain-oriented structure.
+
+A practical initial structure is:
 
 ```text
 app/
@@ -69,7 +298,8 @@ app/
 │   └── Reporting/
 ├── Http/
 │   ├── Controllers/
-│   │   ├── Api/V1/
+│   │   ├── Api/
+│   │   │   └── V1/
 │   │   └── Admin/
 │   ├── Middleware/
 │   ├── Requests/
@@ -88,81 +318,134 @@ routes/
 └── console.php
 
 resources/
-├── views/                 # Laravel-rendered admin pages, if selected
-└── js/                    # React assets, if kept in the Laravel repository
+├── views/
+└── js/
 
 storage/
-└── app/                   # Local uploads, if local storage is selected
+└── app/
 ```
 
-The exact physical location of the React and NativePHP codebases can be finalized when the repository and deployment structure are chosen. The folder names above establish responsibility, not a requirement to create separate Laravel packages.
+The React frontend belongs within the main Laravel repository. Its exact asset and source organization should follow the selected Laravel/React integration conventions.
 
-### Domain ownership
+The NativePHP application structure belongs exclusively to the separate mobile repository. Do not place the NativePHP application inside the main repository as a second application.
 
-| Domain / folder | Owns | Must not own |
+Folder names establish responsibility, not a requirement to create separate Laravel packages.
+
+---
+
+## 6. Domain Ownership
+
+Business rules belong to the domain responsible for them.
+
+Controllers, API resources, React components, WhatsApp handlers and mobile screens should translate requests and responses. They must not become the primary location for business logic.
+
+| Domain | Owns | Must not own |
 |---|---|---|
-| `Identity/` | Staff and customer authentication concerns, user identities, roles, permissions and access policies. | Product, inventory or order business rules. |
-| `Customer/` | Customer profile, contact details, saved delivery addresses and customer-specific account data. | Staff role definitions or payment-gateway implementation. |
+| `Identity/` | Customer and staff identity, authentication concerns, roles, permissions and access policies. | Product, inventory or order business rules. |
+| `Customer/` | Customer profiles, contact details, saved delivery addresses and customer-specific account data. | Staff role definitions or payment-gateway implementation. |
 | `Catalog/` | Product categories, products, cuts/variations, sale units, descriptions, published status and product media references. | Current stock balances or payment transactions. |
-| `Pricing/` | Current selling prices, price rules and price-change history. | Editing historical order prices after an order has been placed. |
+| `Pricing/` | Current selling prices, price rules and price-change history. | Rewriting historical order prices. |
 | `Inventory/` | Supplier stock receipts, batches, stock balances, reservations, adjustments, damaged/expired quantities and stock movement history. | Customer checkout presentation or payment gateway communication. |
 | `Cart/` | Cart contents and pre-checkout quantity calculations. | Confirming payments or making stock permanently available. |
-| `Order/` | Order creation, order items, order totals, order channel, order status and cancellation rules. | Direct communication with a particular payment provider or WhatsApp provider. |
+| `Order/` | Order creation, order items, order totals, order channel, order status and cancellation rules. | Direct communication with a particular payment or WhatsApp provider. |
 | `Fulfillment/` | Picking, weighing, portioning, packing and internal fulfilment measurements/statuses. | Changing what the customer originally ordered or paid for. |
 | `Delivery/` | Delivery zones and fees, external rider records, manual rider assignments, delivery status and estimated delivery details. | Rider app functionality; no rider application is planned for launch. |
 | `Payment/` | Payment records, gateway selection for new transactions, gateway drivers, verification, bank-transfer records, refunds and reconciliation data. | Deciding product availability or independently changing order fulfilment state. |
-| `Promotion/` | Discounts, promotional campaigns and configurable party/bulk packages. | Replacing the base product price history. |
+| `Promotion/` | Discounts, promotional campaigns and configurable party/bulk packages. | Replacing base product price history. |
 | `Loyalty/` | Qualifying-order counts, reward eligibility, reward issuance and redemption history. | Changing order payment amounts. |
-| `Referral/` | Referral codes/links, referral attribution, qualifying conversions and referral rewards. | Authenticating a customer or bypassing order/payment validation. |
-| `Communication/` | WhatsApp integration, message handling, notification dispatch and communication records. | Owning order, payment or inventory state. It requests those actions through the relevant domains. |
-| `Reporting/` | Read-oriented business reports for sales, orders, inventory, payments, customers and rider performance. | Becoming a second source of truth or directly changing operational records. |
+| `Referral/` | Referral codes/links, referral attribution, qualifying conversions and referral rewards. | Authenticating customers or bypassing order/payment validation. |
+| `Communication/` | WhatsApp integration, message handling, notification dispatch and communication records. | Owning order, payment or inventory state. |
+| `Reporting/` | Read-oriented reports for sales, orders, inventory, payments, customers and rider performance. | Becoming a second source of truth or directly changing operational records. |
 | `Support/` | Small shared technical utilities that are genuinely cross-cutting. | Becoming a general dumping ground for domain-specific business rules. |
 
-### Cross-domain interaction
+### 6.1 Cross-domain interaction
 
-- A customer checkout request enters through an HTTP controller and invokes the Cart/Order workflow.
+- A customer checkout request enters through the relevant web or API controller and invokes the Cart/Order workflow.
 - The Order workflow asks Inventory to validate availability and reserve eligible stock for an ordinary in-stock order.
-- The Payment domain initiates and verifies the selected payment method. The Order domain records the resulting order state through an explicit application workflow.
-- Fulfillment updates packing progress and records internal measurements. Inventory records the corresponding stock movement when fulfilment is completed.
-- Delivery manages the rider assignment and delivery progression after packing.
-- Communication sends customer/staff messages in response to relevant domain events; message delivery does not itself change business state.
-- Reporting reads from the authoritative domain records and does not maintain independent editable copies of operational data.
+- The Payment domain initiates and verifies the selected payment method.
+- The Order domain records the resulting order state through an explicit application workflow.
+- Fulfillment updates packing progress and records internal measurements.
+- Inventory records the corresponding stock movement when fulfilment is completed.
+- Delivery manages rider assignment and delivery progression after packing.
+- Communication sends customer/staff messages in response to relevant domain events.
+- Reporting reads authoritative domain records and does not maintain independent editable copies of operational data.
 
-Domains may call one another through clearly named application services/actions, contracts or domain events where useful. Do not introduce a separate event bus or elaborate framework solely for abstraction.
+Domains may interact through clearly named application services/actions, contracts or domain events where useful.
 
-## 4. Storage Model
+Do not introduce a separate event bus or elaborate framework solely for abstraction.
 
-### 4.1 MySQL database — authoritative business data
+### 6.2 Multiple sales channels, one business workflow
 
-MySQL is the system of record. The following information belongs in relational tables:
+The web frontend, mobile application and WhatsApp integration must use the same authoritative business operations.
 
-| Data area | Examples of records |
+They must not implement separate versions of:
+
+- Product pricing.
+- Stock availability.
+- Stock reservation.
+- Cart total calculation.
+- Checkout validation.
+- Payment verification.
+- Order state transitions.
+- Pre-order eligibility and release.
+- Fulfilment rules.
+
+The main Laravel application validates and records all authoritative business changes.
+
+---
+
+## 7. Storage Model
+
+### 7.1 MySQL — authoritative business data
+
+MySQL is the system of record.
+
+The following information belongs in relational tables:
+
+| Data area | Examples |
 |---|---|
 | Identity and access | User identities, customer/staff account type, roles, permissions, role assignments, authentication metadata and account status. |
-| Customer | Customer profiles, phone numbers, email addresses where collected, and saved delivery addresses. |
-| Catalogue | Categories, products, cuts/variations, units, product options, publication status and references to media files. |
+| Customer | Customer profiles, phone numbers, email addresses where collected and saved delivery addresses. |
+| Catalogue | Categories, products, cuts/variations, units, product options, publication status and media references. |
 | Pricing | Current product/variation prices, effective dates and price-change history. |
 | Inventory | Supplier receipts, batches, received quantities, usable/on-hand quantities, reservations, adjustments, damaged/expired stock and stock movements. |
-| Cart | Customer cart and cart-line data, where persistence across sessions/devices is supported. |
+| Cart | Customer cart and cart-line data where persistence across sessions/devices is supported. |
 | Orders | Order headers, order items, requested quantities, unit prices, discounts, delivery fees, totals, channel of origin and status history. |
-| Fulfillment | Picking/packing progress, target quantities, measured quantities and staff actions. Measurement records are internal operational data. |
+| Fulfilment | Picking/packing progress, target quantities, measured quantities and staff actions. |
 | Pre-orders | Paid pre-order status, creation/payment order, requested quantity, stock-waiting status and administrator release history. |
 | Payments | Payment attempts, provider name, provider transaction reference, amount, currency, verification state, webhook/event identifiers and refund/reconciliation records. |
 | Delivery | Delivery zones, fee rules, external rider contact records, order-to-rider assignments, estimated delivery details and delivery status history. |
 | Promotions | Promotional rules, package definitions, package contents, discounts and validity periods. |
-| Loyalty and referrals | Qualifying order records or references, reward eligibility, reward issuance/redemption, referral codes, attribution and conversion records. |
-| Communication | WhatsApp conversation/message metadata, message status and references to stored attachments where conversation management requires persistence. |
-| Audit | Important staff actions, inventory adjustments, price changes, order status changes, payment events and other security/business audit events. |
+| Loyalty and referrals | Qualifying orders, reward eligibility, reward issuance/redemption, referral codes, attribution and conversion records. |
+| Communication | WhatsApp conversation/message metadata, message status and references to stored attachments where required. |
+| Audit | Important staff actions, inventory adjustments, price changes, order status changes, payment events and security/business audit events. |
 
-Store monetary values as fixed-precision decimal values or integer minor units consistently; do not use floating-point types for money. Store weights/quantities using an appropriate decimal precision and a consistent unit of measure. The exact precision and allowed quantity increments need to be defined for the products before migrations are finalized.
+Store monetary values using fixed-precision decimal values or integer minor units consistently. Do not use floating-point types for money.
 
-Order items must preserve a snapshot of the product description/variation, requested quantity, unit price, discount and calculated line total at the time of purchase. Later catalogue or price changes must not rewrite historical orders.
+Store weights and quantities using appropriate decimal precision and consistent units of measure.
 
-### 4.2 File storage — binary content
+Exact quantity precision and allowed increments must be defined before the relevant product migrations and fulfilment rules are finalized.
+
+### 7.2 Historical order snapshots
+
+Order items must preserve a snapshot of:
+
+- Product and variation description.
+- Requested quantity.
+- Unit of measure.
+- Unit price.
+- Discount.
+- Calculated line total.
+
+These values represent what the customer ordered at the time of purchase.
+
+Later catalogue or price changes must not rewrite historical orders.
+
+### 7.3 File storage — binary content
 
 Files belong in a configured Laravel filesystem disk, not directly in MySQL as binary blobs.
 
-Examples:
+Examples include:
 
 - Product photographs.
 - Product videos.
@@ -172,83 +455,247 @@ Examples:
 
 The database stores file paths/keys, disk names, MIME types and relevant metadata. It does not store the file contents.
 
-The brief proposes local server storage and Cloudinary. The production default is not yet decided. Whichever option is selected must be accessed through Laravel's filesystem/storage abstraction so application code does not depend on a hard-coded filesystem path or Cloudinary URL format.
+The production storage default remains undecided. Options include local server storage and Cloudinary.
 
-### 4.3 Cache — temporary and derived data
+Application code must use Laravel's filesystem/storage abstraction rather than depending on hard-coded filesystem paths or provider-specific URL formats.
 
-Cache is not a source of truth. It may be used for data that can be safely rebuilt, such as:
+The selected production storage solution must have an appropriate backup and recovery strategy.
+
+### 7.4 Cache — temporary and derived data
+
+Cache is not a source of truth.
+
+It may be used for:
 
 - Frequently requested catalogue/category data.
 - Public product presentation data that changes infrequently.
 - Short-lived integration/session data where appropriate.
-- Rate-limit counters and temporary coordination data, using the facilities selected for the deployment.
+- Rate-limit counters.
+- Temporary coordination data.
 
-The cache driver has not been selected. Redis is not an established project decision. Begin with the simplest reliable Laravel-supported configuration for the deployment and add a dedicated cache service only when an observed requirement justifies it.
+The cache backend has not been selected. Redis is not an established project decision.
 
-Never rely on a cached value alone to authorize a payment, confirm an order, allocate inventory or decide that stock is available. Critical stock changes must be protected by database transactions and appropriate row locking/atomic updates.
+Begin with the simplest reliable Laravel-supported configuration for the deployment. Add a dedicated cache service only when an observed requirement justifies it.
 
-### 4.4 Mobile offline data
+Never rely on cached data alone to:
 
-Limited mobile offline functionality is required, but the exact offline use cases are still open. Any local mobile storage should be treated as a client-side cache for previously synchronized data. It must not be authoritative for current prices, stock availability, payment status or final order status. Before submitting an order or payment, the application must reconnect and have the server validate the current state.
+- Authorize a payment.
+- Confirm an order.
+- Allocate inventory.
+- Decide that stock is available.
+- Validate a final checkout total.
 
-## 5. Authentication, Access and Ownership
+Critical stock changes must be protected by database transactions and appropriate row locking or atomic updates.
 
-### 5.1 Separate customer and staff access
+### 7.5 Mobile offline data
 
-Customers and administrators/staff use separate authentication entry points and authorization contexts. The exact authentication mechanism remains to be chosen:
+Limited mobile offline functionality is required, but exact offline use cases remain open.
 
-- Customer option: phone number with WhatsApp OTP, or phone number and password.
-- Staff option: a separate staff login flow; password and administrator two-factor requirements are to be finalized.
+Local mobile storage is a client-side cache for previously synchronized data.
 
-The authentication implementation must support the web application and authenticated API access for NativePHP clients. The specific Laravel guard/token mechanism is not yet a confirmed decision.
+It must not be authoritative for:
 
-### 5.2 Role-based access control
+- Current prices.
+- Stock availability.
+- Payment status.
+- Final order status.
+- Checkout totals.
+- Customer eligibility.
 
-Use RBAC for staff authorization:
+Before submitting an order or payment, the mobile application must reconnect and allow the server to validate current state.
+
+The offline cache scope, retention and conflict policy must be explicitly defined before implementation.
+
+---
+
+## 8. Authentication, Authorization and Ownership
+
+### 8.1 Customer and staff authentication
+
+Customers and administrators/staff use separate authentication entry points and authorization contexts.
+
+Approved mechanisms:
+
+- Customers sign in with a phone number and a six-digit WhatsApp OTP. The code is stored only as a hash and is never written to logs or notification payloads. WhatsApp provider delivery is wired at the integration boundary when the provider decision is implemented (open decision #9); until then, the database notification channel is a provider-agnostic, testable stand-in and real OTP delivery to customers remains a follow-up dependency.
+- Staff sign in with email and password through a separate `/admin/login` flow.
+- API clients authenticate with Laravel Sanctum personal access tokens; logout revokes the current token.
+- Staff two-factor authentication is not mandatory in the current unit.
+
+The implementation supports:
+
+- Customer access through the integrated React web frontend.
+- Staff access through the administrative interface.
+- Authenticated API access for the NativePHP mobile application.
+- Appropriate session/token lifecycle and revocation.
+- Server-side authorization and customer record ownership.
+
+Guards are separated by context: `web` (customers), `staff` (administrative staff) and `sanctum` (API tokens). Account type is enforced by middleware on protected routes.
+
+### 8.2 Role-based access control
+
+Use role-based access control (RBAC) for staff authorization.
+
+Requirements:
 
 - A staff user can hold multiple roles.
 - Roles grant one or more permissions.
-- Access checks should be based on permissions/policies, not on hard-coded role-name comparisons scattered through controllers.
-- Examples of permissions include managing products, receiving stock, adjusting inventory, processing orders, releasing pre-orders, assigning riders, verifying bank transfers, issuing refunds and viewing financial reports.
-- A high-privilege administrator role can be given broad permissions, but privileged actions should still be auditable.
+- Access checks are based on permissions/policies.
+- Do not scatter hard-coded role-name comparisons through controllers.
+- Sensitive actions must be auditable.
 
-Initial staff roles may include Super Administrator, Business Owner, Operations Manager, Inventory Manager, Sales Representative, Packing Staff, Dispatcher, Customer Support and Accountant. The same person may perform several of these functions.
+Examples of permissions include:
 
-### 5.3 Customer ownership
+- Managing products.
+- Receiving stock.
+- Adjusting inventory.
+- Processing orders.
+- Releasing pre-orders.
+- Assigning riders.
+- Verifying bank transfers.
+- Issuing refunds.
+- Viewing financial reports.
 
-Customer-facing endpoints must enforce record ownership on the server:
+Initial staff roles may include:
 
-- A customer may view and manage their own profile and saved addresses.
-- A customer may view their own carts and orders only.
-- A customer may request cancellation only for their own order and only before it is dispatched.
-- A customer cannot set their own payment status, order status, discount amount, stock quantity or fulfilment measurement.
+- Super Administrator.
+- Business Owner.
+- Operations Manager.
+- Inventory Manager.
+- Sales Representative.
+- Packing Staff.
+- Dispatcher.
+- Customer Support.
+- Accountant.
+
+One person may perform several of these functions.
+
+### 8.3 Customer ownership
+
+Customer-facing endpoints must enforce record ownership on the server.
+
+- Customers may view and manage their own profiles and saved addresses.
+- Customers may view their own carts and orders only.
+- Customers may request cancellation only for their own order and only before dispatch.
+- Customers cannot set their own payment status, order status, discount amount, stock quantity or fulfilment measurement.
 - Knowing or guessing an order ID must not grant access to another customer's order.
 
-### 5.4 Staff authorization
+Ownership must be checked on every applicable read and write operation.
 
-Staff actions are authorized by their roles and permissions. Sensitive operations—such as stock adjustments, manual payment verification, refunds, pre-order release, price changes and rider assignment—must record the acting staff identity and timestamp in the audit trail.
+### 8.4 Staff authorization
 
-### 5.5 Riders
+Staff actions are authorized by their assigned roles and permissions.
 
-Independent dispatch riders are external delivery resources, not application users in the initial release. The system stores the rider's necessary contact details and links a rider record to an order assignment. Riders do not receive a dedicated app, staff login or access to the administrative dashboard in this scope.
+Sensitive operations must record the acting staff identity and timestamp.
 
-### 5.6 WhatsApp identity
+Examples include:
 
-A WhatsApp phone number can be used to associate a conversation with a customer record, but an incoming message alone must not be treated as proof of identity for sensitive account actions. Account linking, identity verification and actions such as exposing order details or changing delivery information must follow the selected authentication/verification flow.
+- Stock adjustments.
+- Manual payment verification.
+- Refunds.
+- Pre-order release.
+- Price changes.
+- Rider assignments.
+- Permission changes.
 
-## 6. Payments, Orders and Background Processing
+### 8.5 Riders
 
-### 6.1 Payment boundary
+Independent dispatch riders are external delivery resources, not application users in the initial release.
 
-The Payment domain provides a common contract for Paystack and Flutterwave. Each payment record stores the provider used and its provider transaction reference. Changing the active gateway applies to new payment attempts; it must not change the provider identity or history of existing transactions.
+The system stores necessary rider contact details and links a rider record to an order assignment.
 
-Payment confirmation must be based on server-side verification or a validated provider webhook, not on a client redirect or a value supplied by the browser/mobile app. Webhook processing must be idempotent so duplicate delivery of the same event cannot create duplicate payment effects or fulfil an order more than once.
+Riders do not receive:
 
-Bank transfers support both manual and automatic verification in the intended scope. The automatic verification provider and exact reconciliation workflow remain to be selected.
+- A dedicated application.
+- A staff login.
+- Access to the administrative dashboard.
 
-### 6.2 Background tasks
+### 8.6 WhatsApp identity
 
-There is no AI model or AI-powered business decision feature in the initial project. Laravel Queues are sufficient for the background work currently identified.
+A WhatsApp phone number can be used to associate a conversation with a customer record.
+
+However, an incoming message alone must not be treated as proof of identity for sensitive account actions.
+
+Account linking, identity verification and actions such as exposing order details or changing delivery information must follow the approved authentication and verification flow.
+
+### 8.7 Mobile authorization boundary
+
+The mobile application does not define its own authorization policy.
+
+The main application authorizes access to customer records and protected business operations.
+
+Mobile screens may hide unavailable actions for usability, but server-side authorization remains mandatory.
+
+---
+
+## 9. Payments and Order Processing
+
+### 9.1 Payment boundary
+
+The Payment domain provides a common contract for Paystack and Flutterwave.
+
+Each payment record stores:
+
+- Provider used.
+- Provider transaction reference.
+- Amount and currency.
+- Payment status.
+- Relevant verification metadata.
+- Relevant webhook/event identifiers.
+
+Changing the active gateway applies to new payment attempts only.
+
+It must not change the provider identity or history of existing transactions.
+
+### 9.2 Payment verification
+
+Payment confirmation must be based on server-side verification or a validated provider webhook.
+
+Do not trust:
+
+- A client redirect alone.
+- A browser-supplied success value.
+- A mobile-supplied payment status.
+- A WhatsApp message claiming payment succeeded.
+
+Webhook processing must be idempotent.
+
+Duplicate delivery of the same event must not:
+
+- Confirm the same payment twice.
+- Duplicate payment effects.
+- Trigger fulfilment more than once.
+- Issue duplicate rewards.
+- Duplicate inventory movements.
+
+### 9.3 Bank transfers
+
+Bank transfers support manual and intended automatic verification.
+
+The automatic verification provider and exact reconciliation workflow remain undecided.
+
+Manual verification must be restricted to appropriately authorized staff and recorded in the audit trail.
+
+### 9.4 Payment and order state separation
+
+Payment state and order state are distinct.
+
+A successful payment does not by itself mean that an order is:
+
+- Packed.
+- Dispatched.
+- Delivered.
+
+Each state transition must follow the appropriate Order, Fulfillment or Delivery workflow.
+
+---
+
+## 10. Background Processing and Notifications
+
+### 10.1 Background tasks
+
+There is no AI model or AI-powered business decision feature in the initial project.
+
+Laravel Queues are sufficient for the background work currently identified.
 
 Suitable queued work includes:
 
@@ -258,58 +705,204 @@ Suitable queued work includes:
 - Processing media uploads or image transformations where needed.
 - Generating scheduled reports.
 - Retrying transient external-provider requests.
+- Processing notification delivery and related status updates.
 
-Payment and inventory correctness must not depend on a queue job eventually running. Persist the critical business transaction first, then queue external side effects. Queue jobs that may be retried must be safe to run more than once. The queue driver/backend is still to be selected; Laravel Queues is the confirmed application-level approach.
+Payment and inventory correctness must not depend on a queue job eventually running.
 
-### 6.3 Real-time tasks
+Persist the critical business transaction first, then queue external side effects.
 
-Laravel Reverb may broadcast events such as order status changes, rider assignment and relevant admin notifications. Reverb is a delivery mechanism for updates only. The authoritative status is always read from MySQL through the backend API.
+Queue jobs that may be retried must be safe to run more than once.
 
-## 7. Core Invariants
+The queue driver/backend remains undecided. Laravel Queues is the confirmed application-level approach.
 
-These rules are required system properties. Controllers, jobs, integrations and user interfaces must not bypass them.
+### 10.2 Notifications
 
-1. **The server is authoritative.** Product prices, stock availability, discounts, order totals, payment status, fulfilment status and permissions are validated by Laravel. A client application or WhatsApp message cannot directly declare these values to be valid.
+The main application owns server-side notification dispatch and notification records where persistence is required.
 
-2. **An order preserves what the customer bought.** After order placement, the order item retains the requested product/variation, exact requested quantity, applicable unit price and calculated totals. Later product or price edits must not change historical order contents or amounts.
+The mobile repository owns device-side push registration and handling.
 
-3. **Customers receive the exact quantity they ordered.** Weighing is an internal fulfilment task. Staff must portion the product to the requested quantity, and an item cannot be marked as packed if its recorded measured quantity does not satisfy the requested quantity. Customers are not charged for unrequested quantity differences.
+The main repository must expose the necessary API contract for:
 
-4. **Stock cannot be sold twice.** Available-stock orders must be checked against current usable inventory and active reservations using transaction-safe database operations. An active reservation must not cause the same stock quantity to be available to another order. Physical stock is recorded as consumed through the fulfilment/inventory process, not by trusting a client-side cart value.
+- Registering device tokens.
+- Updating device registrations.
+- Removing/unregistering device tokens.
+- Managing supported notification preferences.
 
-5. **Pre-orders are paid at placement.** A pre-order is recorded as paid only after payment verification. It remains in an awaiting-stock state and is not treated as ready for normal fulfilment merely because payment succeeded.
+The push provider and exact notification channels remain undecided.
 
-6. **Pre-orders require manual release.** Receiving stock does not automatically move pre-orders into fulfilment. An administrator must review and release an eligible pre-order.
+### 10.3 Real-time updates
 
-7. **Pre-orders are processed FIFO and in full.** The oldest paid pre-order has priority. A pre-order is not partially fulfilled; the full requested quantity must be available before it is released. Partially received stock remains in general inventory and is not reserved for an incomplete pre-order under the agreed MVP workflow.
+Laravel Reverb may broadcast events such as:
 
-8. **Payment state and order state are distinct.** A payment being successful does not by itself mean an order is packed, dispatched or delivered. Each state transition must follow the order workflow.
+- Order status changes.
+- Rider assignments.
+- Relevant administrative notifications.
 
-9. **Payment callbacks are idempotent.** Repeated webhooks, retries or duplicate provider callbacks must not record the same payment more than once, issue duplicate rewards or trigger fulfilment more than once.
+Reverb is a delivery mechanism for updates only.
 
-10. **Historical payments retain their original gateway identity.** Switching the active gateway only affects new payment attempts. Existing payment records retain the gateway and transaction reference that created them.
+The authoritative status is always read from MySQL through the main application.
 
-11. **Cancellation is limited to the agreed window.** Customers may cancel their own order before dispatch. A dispatched order cannot be cancelled through the ordinary customer cancellation flow; any exceptional resolution is handled by authorized staff.
+---
 
-12. **Customers can access only their own records.** Every customer-facing read or write involving profiles, addresses, carts and orders must enforce ownership on the server, regardless of the record identifier supplied by the client.
+## 11. Core Architectural Invariants
 
-13. **Staff can perform only authorized actions.** Administrative actions require the relevant permission. Multiple roles may be assigned to one staff account, and sensitive actions must be attributable to the staff member who performed them.
+These rules are required system properties.
 
-14. **Riders are not staff accounts in the MVP.** A rider assignment records an external dispatch resource and contact details. It does not grant that rider access to the admin application.
+Controllers, jobs, integrations and user interfaces must not bypass them.
 
-15. **Messages do not change business state by themselves.** A WhatsApp or notification send/receive event may request an operation, but the corresponding Order, Payment or Inventory domain must validate and record the operation.
+### 11.1 Server authority
 
-16. **Cache and real-time messages are never authoritative.** Cached stock, prices or order status and WebSocket events are temporary/distribution data. Critical decisions must use current persisted state.
+Product prices, stock availability, discounts, order totals, payment status, fulfilment status and permissions are validated by Laravel.
 
-17. **Business changes leave an audit trail.** Important changes to inventory, prices, orders, payments, refunds, pre-order release, rider assignments and staff permissions must record who performed the action and when.
+A client application or WhatsApp message cannot directly declare these values valid.
 
-18. **The MVP operates one warehouse in Ibadan.** The initial workflows must not assume multi-warehouse transfers, city-level stock allocation or marketplace vendor inventory. Those capabilities are outside the initial scope.
+### 11.2 Historical order preservation
 
-## 8. Explicitly Out of Scope for This Architecture
+After order placement, each order item retains the requested product/variation, exact requested quantity, applicable unit price and calculated totals.
+
+Later product or price edits must not change historical order contents or amounts.
+
+### 11.3 Exact quantity fulfilment
+
+Customers receive the exact quantity they ordered.
+
+Weighing is an internal fulfilment task.
+
+Staff must portion the product to the requested quantity. An item cannot be marked as packed if its recorded measured quantity does not satisfy the approved quantity rule.
+
+Customers are not charged for unrequested quantity differences.
+
+The precise measurement tolerance and quantity precision must be defined before implementing the relevant fulfilment validation.
+
+### 11.4 Prevent stock overselling
+
+Available-stock orders must be checked against current usable inventory and active reservations using transaction-safe database operations.
+
+An active reservation must not cause the same stock quantity to be available to another order.
+
+Physical stock is recorded as consumed through the fulfilment/inventory process, not by trusting a client-side cart value.
+
+### 11.5 Paid pre-orders
+
+A pre-order is paid at placement.
+
+It is recorded as paid only after payment verification.
+
+It remains in an awaiting-stock state and is not treated as ready for normal fulfilment merely because payment succeeded.
+
+### 11.6 Manual pre-order release
+
+Receiving stock does not automatically move pre-orders into fulfilment.
+
+An authorized administrator must review and release an eligible pre-order.
+
+### 11.7 FIFO and full-quantity pre-orders
+
+Pre-orders are processed FIFO.
+
+The oldest paid pre-order has priority.
+
+A pre-order is not partially fulfilled. The full requested quantity must be available before it is released.
+
+Partially received stock remains in general inventory and is not reserved for an incomplete pre-order under the agreed MVP workflow.
+
+### 11.8 Separate payment and order states
+
+Payment success does not automatically mean an order is packed, dispatched or delivered.
+
+Each state transition must follow the order workflow.
+
+### 11.9 Idempotent payment processing
+
+Repeated webhooks, retries or duplicate provider callbacks must not record the same payment more than once, issue duplicate rewards or trigger fulfilment more than once.
+
+### 11.10 Historical payment gateway identity
+
+Switching the active gateway affects new payment attempts only.
+
+Existing payment records retain the gateway and transaction reference that created them.
+
+### 11.11 Cancellation restrictions
+
+Customers may cancel their own order before dispatch.
+
+A dispatched order cannot be cancelled through the ordinary customer cancellation flow.
+
+Any exceptional resolution is handled by authorized staff.
+
+### 11.12 Customer record ownership
+
+Every customer-facing read or write involving profiles, addresses, carts and orders must enforce ownership on the server, regardless of the record identifier supplied by the client.
+
+### 11.13 Staff authorization
+
+Administrative actions require the relevant permission.
+
+Multiple roles may be assigned to one staff account.
+
+Sensitive actions must be attributable to the staff member who performed them.
+
+### 11.14 Riders remain external resources
+
+Riders are not staff accounts in the MVP.
+
+A rider assignment records an external dispatch resource and contact details. It does not grant that rider access to the administrative application.
+
+### 11.15 One authoritative business implementation
+
+Web, mobile and WhatsApp must use the same central business operations.
+
+No client or integration may create a separate authoritative implementation of pricing, inventory, checkout, payment verification or order processing.
+
+### 11.16 Cache and real-time messages are not authoritative
+
+Cached stock, prices or order status and WebSocket events are temporary/distribution data.
+
+Critical decisions must use current persisted state.
+
+### 11.17 Audit important business changes
+
+Important changes to inventory, prices, orders, payments, refunds, pre-order release, rider assignments and staff permissions must record who performed the action and when.
+
+### 11.18 Single-warehouse MVP
+
+The MVP operates one warehouse in Ibadan.
+
+Initial workflows must not assume multi-warehouse transfers, city-level stock allocation or marketplace vendor inventory.
+
+---
+
+## 12. Security and Operational Requirements
+
+The main application is responsible for the security and operational integrity of the authoritative backend.
+
+The implementation must:
+
+- Validate all incoming requests at application boundaries.
+- Enforce authorization and customer ownership on the server.
+- Verify external webhook authenticity.
+- Make payment and other retryable integration processing idempotent.
+- Protect sensitive credentials and environment configuration.
+- Avoid exposing secrets in logs, API responses or error messages.
+- Record important staff and business operations in an audit trail.
+- Use database transactions for critical multi-record business operations.
+- Use appropriate database constraints and concurrency controls.
+- Keep cache and client-side state separate from authoritative business data.
+- Provide automated database backups and a documented recovery approach.
+- Monitor application errors and failed background jobs.
+- Keep production deployment configuration separate from source-controlled secrets.
+
+Specific monitoring, backup, retention and deployment service choices remain open until approved.
+
+---
+
+## 13. Explicitly Out of Scope
 
 The initial architecture does not include:
 
 - Microservices or independently deployed business services.
+- A second backend for the mobile application.
+- A separate React customer web repository or deployment.
 - A multi-vendor marketplace or supplier portal.
 - Multiple operational cities or multi-warehouse allocation.
 - A dedicated rider mobile application or rider self-service portal.
@@ -319,19 +912,54 @@ The initial architecture does not include:
 - AI-driven pricing, stock allocation, product recommendations or customer support.
 - Kubernetes or enterprise-scale distributed infrastructure.
 
-These may be reconsidered when there is a demonstrated business need; they are not prerequisites for launching the Ibadan operation.
+These capabilities may be reconsidered when there is a demonstrated business need. They are not prerequisites for launching the Ibadan operation.
 
-## 9. Decisions to Resolve Before Implementation
+---
 
-1. Select the customer and staff authentication methods and the Laravel guard/token strategy.
-2. Decide whether staff accounts require two-factor authentication.
-3. Select the WhatsApp Business/API provider and confirm which ordering and conversation-management features it supports.
-4. Decide how the React customer web application and Laravel admin interface will be organized and deployed.
-5. Select the Laravel queue driver and cache backend for the first production deployment.
-6. Select the production file-storage disk and define backup/retention for uploaded media.
-7. Define mobile offline use cases and the exact data that may be cached locally.
-8. Define weight precision and allowed increments for variable-weight products.
-9. Define the automatic bank-transfer verification provider and manual reconciliation steps.
-10. Define refund approval and execution rules.
-11. Define audit and financial record retention. The initial six-month retention answer needs review for payment, accounting and legal records before implementation.
-12. Confirm the exact MVP notification channels and notification-template administration requirements.
+## 14. Decisions to Resolve Before Relevant Implementation
+
+The following decisions remain open.
+
+They must be resolved before implementing features that depend on them.
+
+| # | Decision | Notes |
+|---:|---|---|
+| 5 | API contract details | Define exact endpoints, payloads, response envelopes, errors and pagination. |
+| 6 | Payment handoff | Define provider handoff, mobile return/deep-link and server verification sequence. |
+| 7 | React integration conventions | Define the specific React/Laravel integration and asset structure. The integrated repository/deployment boundary is already approved. |
+| 8 | Admin UI implementation | Select the Laravel-compatible rendering/UI approach. |
+| 9 | WhatsApp provider | Select the initial provider and confirm supported ordering/conversation capabilities. |
+| 10 | Queue backend | Select the first production queue driver/backend. |
+| 11 | Cache backend | Select the first production cache backend. |
+| 12 | File storage | Select production storage and define backup/retention for uploaded media. |
+| 13 | Mobile offline behaviour | Define offline use cases, cached data and conflict policy. |
+| 14 | Push notifications | Select the provider and define server/mobile responsibilities. |
+| 15 | Weight precision | Define quantity precision, units and allowed increments for variable-weight products. |
+| 16 | Bank-transfer verification | Select an automatic verification provider and define manual reconciliation steps. |
+| 17 | Refunds | Define refund approval, authorization and execution rules. |
+| 18 | Audit and financial retention | Define retention requirements for payment, accounting, security and legal records. Review the proposed six-month retention period before implementation. |
+| 19 | Notifications | Confirm MVP notification channels and notification-template administration requirements. |
+| 20 | Deployment topology | Confirm server sizing, deployment process, backups and production services. |
+
+Do not silently convert any of these unresolved decisions into an implementation requirement.
+
+---
+
+## 15. Architecture Change Control
+
+The repository boundaries and ownership rules in this document are approved architectural decisions.
+
+Any proposed change that introduces a second backend, changes repository ownership, moves authoritative business logic into the mobile application, creates a separate customer web deployment or introduces independently deployed business services requires explicit architectural approval.
+
+Changes to unresolved technology decisions must be recorded in the relevant documentation once approved.
+
+When architecture changes, review the affected:
+
+- Feature specifications.
+- API contract documentation.
+- AI workflow rules.
+- Code standards.
+- Tests and implementation conventions.
+- Main-to-mobile coordination requirements.
+
+The implementation and documentation must describe the same approved architecture.

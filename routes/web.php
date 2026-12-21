@@ -1,14 +1,17 @@
 <?php
 
+use App\Http\Controllers\Admin\StaffRoleController;
+use App\Http\Controllers\Auth\CustomerAuthController;
+use App\Http\Controllers\Auth\StaffAuthController;
+use App\Http\Controllers\Auth\StaffNewPasswordController;
+use App\Http\Controllers\Auth\StaffPasswordResetLinkController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 /*
 |--------------------------------------------------------------------------
-| Customer web foundation (Unit 003)
+| Customer web foundation
 |--------------------------------------------------------------------------
-| Public/customer routes rendered by Inertia React pages using mock data.
-| No live backend API assumptions.
 */
 Route::inertia('/', 'customer/Home')->name('home');
 Route::inertia('/about', 'customer/About')->name('about');
@@ -26,31 +29,55 @@ Route::inertia('/profile', 'customer/Profile')->name('profile');
 Route::inertia('/orders', 'customer/Orders')->name('orders');
 Route::inertia('/track-order', 'customer/TrackOrder')->name('track-order');
 
+Route::prefix('customer')->name('customer.')->group(function (): void {
+    Route::middleware('guest:web')->group(function (): void {
+        Route::get('/login', [CustomerAuthController::class, 'create'])->name('login');
+        Route::post('/login/otp', [CustomerAuthController::class, 'requestOtp'])->middleware('throttle:customer-otp')->name('login.otp');
+        Route::get('/login/verify', [CustomerAuthController::class, 'showVerify'])->name('login.verify');
+        Route::post('/login/verify', [CustomerAuthController::class, 'verify'])->middleware('throttle:customer-otp-verify')->name('login.verify.store');
+    });
+
+    Route::post('/logout', [CustomerAuthController::class, 'destroy'])->middleware('auth:web')->name('logout');
+});
+
 /*
 |--------------------------------------------------------------------------
-| Administrative dashboard foundation (Unit 004)
+| Administrative dashboard (Unit 006: staff auth context)
 |--------------------------------------------------------------------------
-| Inertia React admin pages using a separate layout from customer pages.
-| Navigation and placeholders are presentational; no staff auth is assumed.
 */
-Route::inertia('/admin', 'admin/Dashboard')->name('admin.dashboard');
-Route::inertia('/admin/login', 'admin/SignIn')->name('admin.login');
-Route::inertia('/admin/products', 'admin/Products')->name('admin.products');
-Route::inertia('/admin/inventory', 'admin/Inventory')->name('admin.inventory');
-Route::inertia('/admin/orders', 'admin/Orders')->name('admin.orders');
-Route::inertia('/admin/fulfilment', 'admin/Fulfilment')->name('admin.fulfilment');
-Route::inertia('/admin/delivery', 'admin/Delivery')->name('admin.delivery');
-Route::inertia('/admin/payments', 'admin/Payments')->name('admin.payments');
-Route::inertia('/admin/customers', 'admin/Customers')->name('admin.customers');
-Route::inertia('/admin/staff', 'admin/Staff')->name('admin.staff');
-Route::inertia('/admin/reports', 'admin/Reports')->name('admin.reports');
+Route::prefix('admin')->name('admin.')->group(function (): void {
+    Route::middleware('guest:staff')->group(function (): void {
+        Route::get('/login', [StaffAuthController::class, 'create'])->name('login');
+        Route::post('/login', [StaffAuthController::class, 'store'])->middleware('throttle:staff-login')->name('login.store');
+
+        Route::get('/forgot-password', [StaffPasswordResetLinkController::class, 'create'])->name('password.request');
+        Route::post('/forgot-password', [StaffPasswordResetLinkController::class, 'store'])->middleware('throttle:staff-login')->name('password.email');
+        Route::get('/reset-password/{token}', [StaffNewPasswordController::class, 'create'])->name('password.reset');
+        Route::post('/reset-password', [StaffNewPasswordController::class, 'store'])->middleware('throttle:staff-login')->name('password.store');
+    });
+
+    Route::middleware(['auth:staff', 'account.type:staff'])->group(function (): void {
+        Route::post('/logout', [StaffAuthController::class, 'destroy'])->name('logout');
+        Route::inertia('/', 'admin/Dashboard')->name('dashboard');
+        Route::inertia('/products', 'admin/Products')->name('products');
+        Route::inertia('/inventory', 'admin/Inventory')->name('inventory');
+        Route::inertia('/orders', 'admin/Orders')->name('orders');
+        Route::inertia('/fulfilment', 'admin/Fulfilment')->name('fulfilment');
+        Route::inertia('/delivery', 'admin/Delivery')->name('delivery');
+        Route::inertia('/payments', 'admin/Payments')->name('payments');
+        Route::inertia('/customers', 'admin/Customers')->name('customers');
+        Route::inertia('/staff', 'admin/Staff')->name('staff');
+        Route::put('/staff/{user}/roles', [StaffRoleController::class, 'update'])
+            ->middleware('permission:manage-staff')
+            ->name('staff.roles.update');
+        Route::inertia('/reports', 'admin/Reports')->name('reports');
+    });
+});
 
 /*
 |--------------------------------------------------------------------------
 | Existing prototype/mobile routes (kept from Unit 001)
 |--------------------------------------------------------------------------
-| The original admin prototype screens moved under /prototype/admin so the
-| canonical /admin paths can render the Unit 004 foundation.
 */
 Route::inertia('/prototype/admin', 'prototype/Experience', ['screen' => 'admin-dashboard'])->name('prototype.admin.dashboard');
 Route::inertia('/prototype/admin/catalogue', 'prototype/Experience', ['screen' => 'admin-catalogue'])->name('prototype.admin.catalogue');
