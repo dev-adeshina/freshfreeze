@@ -12,10 +12,35 @@ Deliver the visible result above within this unit's system boundary. Implement o
 
 ## 2. Scope
 
-- Implement admin sign-in presentation without connecting real authentication.
-- Build sidebar, header, breadcrumbs, account menu and content shell.
-- Create placeholder routes for dashboard, products, inventory, orders, fulfilment, delivery, payments, customers, staff and reports.
-- Create reusable admin table, filter, form and detail-page patterns using the UI component system.
+- Inspect the existing project architecture and the implementations delivered by Units 001, 002 and 003.
+
+- Establish the admin interface within the existing project architecture without disrupting the customer application.
+
+- Implement admin sign-in presentation using existing UI components without connecting real authentication.
+
+- Build the admin sidebar, header, breadcrumbs, account menu and content shell using the existing UI component system.
+
+- Create placeholder admin routes for dashboard, products, inventory, orders, fulfilment, delivery, payments, customers, staff and reports.
+
+- Create reusable admin-specific table, filter, form and detail-page patterns by composing existing shared UI components.
+
+- Reuse existing design tokens, typography, spacing, colours and component conventions.
+
+- Keep admin layouts, navigation and page organization separate from customer-facing layouts.
+
+- Ensure the admin interface and customer application can coexist without routing or styling conflicts.
+
+## Implementation Boundary
+
+Unit 004 establishes the administrative interface foundation.
+
+It does not authorize rebuilding the customer application, replacing the shared UI component system or restructuring previously completed units.
+
+Admin-specific components may be introduced where necessary, but they must extend and reuse the existing UI system rather than create a competing design system.
+
+All changes must remain compatible with the existing project architecture.
+
+Do not implement actual administrative business operations in this unit.
 
 ## 3. Dependencies
 
@@ -23,6 +48,69 @@ Deliver the visible result above within this unit's system boundary. Implement o
 2. Unit 002: UI Component System
 
 Do not begin implementation until each dependency is complete and its visible result has been verified. Reuse existing project decisions and components; do not rebuild them inside this unit.
+
+## Completed Unit Protection and Incremental Implementation
+
+All previously completed units are established project deliverables. Their implementation, functionality, visual results, architecture and approved decisions must be preserved.
+
+### 1. Protect Completed Work
+
+- Treat every completed dependency as an existing, working part of the project.
+- Do not replace, recreate, reset, overwrite or remove previously implemented functionality.
+- Do not rebuild components, layouts, pages, routes, styles or infrastructure already delivered by completed units.
+- Do not replace an existing application entry point, build configuration, routing system or component architecture without explicit approval.
+- Do not modify files belonging to completed units unless the current unit genuinely requires an extension or integration change.
+- Preserve existing functionality, styling, responsive behaviour, interactions and component contracts.
+
+### 2. Extend, Do Not Rebuild
+
+- Implement the current unit as an incremental addition to the existing project.
+- Inspect and understand existing implementations before making changes.
+- Reuse existing components, layouts, design tokens, utilities, configurations and architectural decisions.
+- Extend existing functionality through composition, additional modules or compatible integrations.
+- When an existing implementation needs modification, make the smallest change necessary.
+- Do not introduce parallel implementations of functionality that already exists.
+
+### 3. Baseline Verification
+
+Before implementation:
+
+- Run the existing application.
+- Identify the visible results delivered by completed dependencies.
+- Verify that their primary functionality still works.
+- Record the relevant existing routes, components, layouts and configurations.
+- Identify the files that the current unit is expected to create or extend.
+- Record any pre-existing failures before making changes.
+
+### 4. Regression Protection
+
+After implementation:
+
+- Re-run the baseline verification.
+- Confirm that all previously completed dependency deliverables remain functional.
+- Confirm that existing pages, routes, components and interactions have not regressed.
+- Verify that existing responsive behaviour and design consistency are preserved.
+- Investigate and resolve regressions introduced by the current unit before marking it complete.
+
+### 5. Modification Approval
+
+If implementation requires changing or replacing an existing completed deliverable:
+
+- Explain why the change is necessary.
+- Identify the affected unit and files.
+- Explain the expected impact on existing functionality.
+- Propose the smallest compatible change.
+- Obtain approval before making destructive, architectural or breaking changes.
+
+Do not silently modify an approved implementation decision.
+
+### 6. Completion Requirement
+
+The current unit is not complete merely because its own acceptance criteria pass.
+
+It must also demonstrate that previously completed dependencies remain intact and functional.
+
+**Core rule: Every new unit must add to the existing project without destroying, weakening or unnecessarily reconstructing the work delivered by earlier units.**
 
 ## 4. Acceptance Criteria
 

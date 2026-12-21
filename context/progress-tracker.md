@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 003 complete. Awaiting next instruction.
+- Unit 004 complete. Awaiting next instruction.
 
 ## Completed
 
@@ -30,13 +30,20 @@ Update this file after every meaningful implementation change.
   - Mock adapters: `resources/js/data/customer/catalog.ts`, `resources/js/data/customer/cart.ts` (localStorage mock cart). Pages use shared UI system components/tokens; no live API/auth/server integration.
   - Checks: `npm run types:check` (pass), `npm run build` (pass), `vendor/bin/pint --format agent routes/web.php` (pass), `php artisan test --compact` (pass, 2 tests / 2 assertions). Route smoke (local serve+curl): all defined customer routes returned 200; unknown route returned 404 and rendered NotFound page. Browser logs showed no console errors on primary pages.
 
+- Unit 004 — Administrative Dashboard Foundation (COMPLETE, 2026-12-21)
+  - Admin foundation built in the existing Laravel + Inertia React app with a dedicated admin shell separate from customer layouts.
+  - Routes/pages: `/admin` dashboard, `/admin/login`, products, inventory, orders, fulfilment, delivery, payments, customers, staff and reports.
+  - Shared layouts/components: `AdminLayout.tsx` (sectioned sidebar, breadcrumbs, header, account menu, responsive tablet/mobile drawer), `AdminAuthLayout.tsx`, and `resources/js/components/admin/` table/filter/form/detail patterns with loading, empty and error placeholders composed from the shared UI system.
+  - Original admin prototype screens preserved under `/prototype/admin/*`; customer routes and `/ui-system` unchanged.
+  - Checks: `npm run types:check` (pass), `npm run build` (pass), `vendor/bin/pint --dirty --format agent` (pass), `php artisan test --compact` (pass, 14 tests / 93 assertions). Route smoke (local serve+curl): all admin, prototype and customer sample routes returned 200. No `fetch`, `/api/`, auth or permission calls in the admin foundation.
+
 ## In Progress
 
 - None.
 
 ## Next Up
 
-- Confirm next unit with user (next in build order after Unit 003).
+- Confirm next unit with the user (next in build order after Unit 004).
 
 ## Open Questions
 
@@ -49,10 +56,11 @@ Update this file after every meaningful implementation change.
 - Design tokens from `context/ui-context.md` mapped into `resources/css/app.css` (`@theme` variables); Inter/Manrope loaded via Vite fonts config.
 - Unit 002 component system is implemented as composable React wrappers in `resources/js/components/ui-system/` (no generated UI library modification, no new UI framework).
 - Unit 003 customer foundation uses the same Laravel+Inertia React app and Inertia routes (resolved spec decision: integrated app, not separate SPA); mock adapters used for rendering without backend APIs.
+- Unit 004 admin foundation uses Laravel-rendered Inertia React pages in the same app rather than a separately mounted React admin SPA; the admin shell is a dedicated layout, not a second design system. Original admin prototype routes were relocated to `/prototype/admin/*` so canonical `/admin/*` paths can render the foundation.
 
 ## Session Notes
 
-- No backend, database, auth, payment, WebSocket, or real API integrations were added (per Unit 001-003 scope).
+- No backend, database, auth, permission, payment, WebSocket, or real API integrations were added (per Unit 001-004 scope).
 - `/ui-system` is the component showcase route for review.
-- Admin/mobile prototype routes remain available under existing `/admin/*` and `/mobile` paths.
+- Admin prototype routes remain available under `/prototype/admin/*`; the mobile preview remains at `/mobile`.
 - Resume by confirming the next requested unit/spec before starting.

@@ -28,18 +28,39 @@ Route::inertia('/track-order', 'customer/TrackOrder')->name('track-order');
 
 /*
 |--------------------------------------------------------------------------
-| Existing prototype/admin/mobile routes (kept from Unit 001)
+| Administrative dashboard foundation (Unit 004)
 |--------------------------------------------------------------------------
+| Inertia React admin pages using a separate layout from customer pages.
+| Navigation and placeholders are presentational; no staff auth is assumed.
 */
-Route::inertia('/admin', 'prototype/Experience', ['screen' => 'admin-dashboard'])->name('admin.dashboard');
-Route::inertia('/admin/catalogue', 'prototype/Experience', ['screen' => 'admin-catalogue'])->name('admin.catalogue');
-Route::inertia('/admin/inventory', 'prototype/Experience', ['screen' => 'admin-inventory'])->name('admin.inventory');
-Route::inertia('/admin/orders', 'prototype/Experience', ['screen' => 'admin-orders'])->name('admin.orders');
-Route::inertia('/admin/fulfilment', 'prototype/Experience', ['screen' => 'admin-fulfilment'])->name('admin.fulfilment');
-Route::inertia('/admin/delivery', 'prototype/Experience', ['screen' => 'admin-delivery'])->name('admin.delivery');
-Route::inertia('/admin/payments', 'prototype/Experience', ['screen' => 'admin-payments'])->name('admin.payments');
-Route::inertia('/admin/staff', 'prototype/Experience', ['screen' => 'admin-staff'])->name('admin.staff');
-Route::inertia('/admin/reporting', 'prototype/Experience', ['screen' => 'admin-reporting'])->name('admin.reporting');
+Route::inertia('/admin', 'admin/Dashboard')->name('admin.dashboard');
+Route::inertia('/admin/login', 'admin/SignIn')->name('admin.login');
+Route::inertia('/admin/products', 'admin/Products')->name('admin.products');
+Route::inertia('/admin/inventory', 'admin/Inventory')->name('admin.inventory');
+Route::inertia('/admin/orders', 'admin/Orders')->name('admin.orders');
+Route::inertia('/admin/fulfilment', 'admin/Fulfilment')->name('admin.fulfilment');
+Route::inertia('/admin/delivery', 'admin/Delivery')->name('admin.delivery');
+Route::inertia('/admin/payments', 'admin/Payments')->name('admin.payments');
+Route::inertia('/admin/customers', 'admin/Customers')->name('admin.customers');
+Route::inertia('/admin/staff', 'admin/Staff')->name('admin.staff');
+Route::inertia('/admin/reports', 'admin/Reports')->name('admin.reports');
+
+/*
+|--------------------------------------------------------------------------
+| Existing prototype/mobile routes (kept from Unit 001)
+|--------------------------------------------------------------------------
+| The original admin prototype screens moved under /prototype/admin so the
+| canonical /admin paths can render the Unit 004 foundation.
+*/
+Route::inertia('/prototype/admin', 'prototype/Experience', ['screen' => 'admin-dashboard'])->name('prototype.admin.dashboard');
+Route::inertia('/prototype/admin/catalogue', 'prototype/Experience', ['screen' => 'admin-catalogue'])->name('prototype.admin.catalogue');
+Route::inertia('/prototype/admin/inventory', 'prototype/Experience', ['screen' => 'admin-inventory'])->name('prototype.admin.inventory');
+Route::inertia('/prototype/admin/orders', 'prototype/Experience', ['screen' => 'admin-orders'])->name('prototype.admin.orders');
+Route::inertia('/prototype/admin/fulfilment', 'prototype/Experience', ['screen' => 'admin-fulfilment'])->name('prototype.admin.fulfilment');
+Route::inertia('/prototype/admin/delivery', 'prototype/Experience', ['screen' => 'admin-delivery'])->name('prototype.admin.delivery');
+Route::inertia('/prototype/admin/payments', 'prototype/Experience', ['screen' => 'admin-payments'])->name('prototype.admin.payments');
+Route::inertia('/prototype/admin/staff', 'prototype/Experience', ['screen' => 'admin-staff'])->name('prototype.admin.staff');
+Route::inertia('/prototype/admin/reporting', 'prototype/Experience', ['screen' => 'admin-reporting'])->name('prototype.admin.reporting');
 
 Route::inertia('/mobile', 'prototype/Experience', ['screen' => 'mobile'])->name('mobile');
 
