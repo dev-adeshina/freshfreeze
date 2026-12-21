@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 004 complete. Awaiting next instruction.
+- Unit 005 complete. Awaiting next instruction.
 
 ## Completed
 
@@ -37,13 +37,18 @@ Update this file after every meaningful implementation change.
   - Original admin prototype screens preserved under `/prototype/admin/*`; customer routes and `/ui-system` unchanged.
   - Checks: `npm run types:check` (pass), `npm run build` (pass), `vendor/bin/pint --dirty --format agent` (pass), `php artisan test --compact` (pass, 14 tests / 93 assertions). Route smoke (local serve+curl): all admin, prototype and customer sample routes returned 200. No `fetch`, `/api/`, auth or permission calls in the admin foundation.
 
+- Unit 005 — Administrative Dashboard Foundation (COMPLETE, 2026-12-21, revised spec)
+  - Re-verified against revised `005-administrative-dashboard-foundation.md` (renumbered plan). Existing implementation already satisfies scope and acceptance criteria; no rebuild or code changes required.
+  - Confirmed: admin routes render in admin shell; navigation separates operational areas; table/form/detail patterns provide loading/empty/error placeholders; responsive desktop/tablet/mobile drawer layout; sign-in is presentation-only; no staff permissions assumed/bypassed.
+  - Baseline/regression checks: `npm run types:check` (pass), `php artisan test --compact` (pass, 14 tests / 93 assertions), `git diff --check` (pass). Customer/admin/prototype routes remain available.
+
 ## In Progress
 
 - None.
 
 ## Next Up
 
-- Confirm next unit with the user (next in build order after Unit 004).
+- Confirm next unit with the user (revised build order: next is Unit 006 Identity and Access Management, pending dependency readiness).
 
 ## Open Questions
 
@@ -56,7 +61,8 @@ Update this file after every meaningful implementation change.
 - Design tokens from `context/ui-context.md` mapped into `resources/css/app.css` (`@theme` variables); Inter/Manrope loaded via Vite fonts config.
 - Unit 002 component system is implemented as composable React wrappers in `resources/js/components/ui-system/` (no generated UI library modification, no new UI framework).
 - Unit 003 customer foundation uses the same Laravel+Inertia React app and Inertia routes (resolved spec decision: integrated app, not separate SPA); mock adapters used for rendering without backend APIs.
-- Unit 004 admin foundation uses Laravel-rendered Inertia React pages in the same app rather than a separately mounted React admin SPA; the admin shell is a dedicated layout, not a second design system. Original admin prototype routes were relocated to `/prototype/admin/*` so canonical `/admin/*` paths can render the foundation.
+- Unit 004/005 admin foundation (revised numbering) uses Laravel-rendered Inertia React pages in the same app rather than a separately mounted React admin SPA; the admin shell is a dedicated layout, not a second design system. Original admin prototype routes were relocated to `/prototype/admin/*` so canonical `/admin/*` paths can render the foundation.
+- Revised spec pack (40-unit renumbered plan) is present alongside older numbered unit files; Unit 005 is the revised admin-foundation contract and is satisfied by the existing implementation. No code change was needed.
 
 ## Session Notes
 
