@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   adminInventory,
   adminOrders,
@@ -87,10 +87,28 @@ export default function Experience() {
 
   const [search, setSearch] = useState(params.get('q') ?? '');
   const [activeCategory, setActiveCategory] = useState<string>(params.get('category') ?? 'all');
-  const [cart, setCart] = useState<CartItem[]>([
+  const defaultCart: CartItem[] = [
     { productId: 'p1', name: 'Premium Beef Boneless', pricePerKg: 6500, kg: 2, image: products[0].image, cut: 'Boneless' },
     { productId: 'p2', name: 'Chicken Wings (Party Pack)', pricePerKg: 5200, kg: 1, image: products[1].image, cut: 'Wings' },
-  ]);
+  ];
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    if (typeof window === 'undefined') return defaultCart;
+    try {
+      const raw = window.localStorage.getItem('ff_cart');
+      if (!raw) return defaultCart;
+      const parsed = JSON.parse(raw) as unknown;
+      return Array.isArray(parsed) ? (parsed as CartItem[]) : defaultCart;
+    } catch {
+      return defaultCart;
+    }
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('ff_cart', JSON.stringify(cart));
+    } catch {
+      // ignore prototype storage errors
+    }
+  }, [cart]);
   const [selectedCut, setSelectedCut] = useState(selectedProduct.cuts[0]);
   const [qtyKg, setQtyKg] = useState(1);
   const [checkoutStep, setCheckoutStep] = useState(0);
