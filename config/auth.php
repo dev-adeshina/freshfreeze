@@ -56,4 +56,10 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    // Local-only default admin sign-in; hard-disabled outside APP_ENV=local.
+    'dev_admin' => [
+        'email' => env('ADMIN_DEV_EMAIL', 'admin@freshfreeze.test'),
+        'password' => env('ADMIN_DEV_PASSWORD', 'password'),
+    ],
+
 ];

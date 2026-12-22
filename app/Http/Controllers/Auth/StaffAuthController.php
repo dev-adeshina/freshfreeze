@@ -15,7 +15,16 @@ class StaffAuthController
 {
     public function create(): Response
     {
-        return Inertia::render('admin/SignIn');
+        $devLogin = null;
+
+        if (app()->environment('local')) {
+            $devLogin = [
+                'email' => config('auth.dev_admin.email'),
+                'password' => config('auth.dev_admin.password'),
+            ];
+        }
+
+        return Inertia::render('admin/SignIn', ['devLogin' => $devLogin]);
     }
 
     public function store(StaffLoginRequest $request): RedirectResponse

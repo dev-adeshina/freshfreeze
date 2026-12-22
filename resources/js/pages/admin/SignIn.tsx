@@ -2,7 +2,12 @@ import { Form, Head, Link } from '@inertiajs/react';
 import { Alert, Button, Card, Checkbox, TextInput } from '../../components/ui-system';
 import AdminAuthLayout from '../../layouts/AdminAuthLayout';
 
-export default function AdminSignIn() {
+interface DevLogin {
+  email: string;
+  password: string;
+}
+
+export default function AdminSignIn({ devLogin }: { devLogin?: DevLogin | null }) {
   return (
     <>
       <Head title="Admin sign in" />
@@ -13,6 +18,14 @@ export default function AdminSignIn() {
             <h1 className="mt-2 font-[family-name:var(--font-heading)] text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">Sign in to admin</h1>
             <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">Use your staff email and password. Customer access uses a separate sign-in flow.</p>
           </div>
+
+          {devLogin && (
+            <div className="mt-4">
+              <Alert tone="info" title="Local development login">
+                Email <strong>{devLogin.email}</strong> · Password <strong>{devLogin.password}</strong> (local only)
+              </Alert>
+            </div>
+          )}
 
           <Form action="/admin/login" method="post" className="mt-7 space-y-5">
             {({ errors, processing }) => (

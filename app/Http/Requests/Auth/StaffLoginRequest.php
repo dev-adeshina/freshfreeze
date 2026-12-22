@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Domains\Identity\Actions\RecordAuthenticationAudit;
+use App\Domains\Identity\Actions\ResolveDevelopmentAdmin;
 use App\Enums\AccountType;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -35,10 +36,18 @@ class StaffLoginRequest extends FormRequest
     public function authenticate(): void
     {
         $email = $this->string('email')->lower()->toString();
+        $password = $this->string('password')->toString();
         $user = User::query()->where('email', $email)->first();
-        $credentials = ['email' => $email, 'password' => $this->string('password')->toString()];
+        $developmentAdmin = app(ResolveDevelopmentAdmin::class)->handle($email, $password);
 
-        if (! $user || ! $user->isStaff() || ! $user->is_active || ! Auth::guard('staff')->validate($credentials)) {
+        $authenticatedUser = $developmentAdmin;
+
+        if ($authenticatedUser === null && $user !== null && $user->isStaff() && $user->is_active
+            && Auth::guard('staff')->validate(['email' => $email, 'password' => $password])) {
+            $authenticatedUser = $user;
+        }
+
+        if ($authenticatedUser === null) {
             app(RecordAuthenticationAudit::class)->handle(
                 event: 'staff.login.failed',
                 user: $user?->isStaff() ? $user : null,
@@ -52,14 +61,15 @@ class StaffLoginRequest extends FormRequest
             ]);
         }
 
-        Auth::guard('staff')->login($user, $this->boolean('remember'));
+        Auth::guard('staff')->login($authenticatedUser, $this->boolean('remember'));
 
         app(RecordAuthenticationAudit::class)->handle(
             event: 'staff.login.succeeded',
-            user: $user,
+            user: $authenticatedUser,
             accountType: AccountType::Staff->value,
-            identifier: $user->email,
+            identifier: $authenticatedUser->email,
             request: $this,
+            metadata: $developmentAdmin !== null ? ['mode' => 'development_default_admin'] : [],
         );
     }
 }

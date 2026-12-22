@@ -534,7 +534,7 @@ Customers and administrators/staff use separate authentication entry points and 
 Approved mechanisms:
 
 - Customers sign in with a phone number and a six-digit OTP delivered through the Meta WhatsApp Cloud API integration (`app/Services/WhatsApp/WhatsAppCloudApiClient.php` and `app/Notifications/Channels/WhatsAppOtpChannel.php`). The code is stored only as a hash and is never written to logs or notification payloads; provider failures produce safe user-facing errors and secret-free audit records. Live WhatsApp delivery can be deferred via `WHATSAPP_OTP_MODE` (`auto`, `fixed`, `live`): `fixed` uses a configured local/test-only OTP (`WHATSAPP_DEV_OTP`, default `123456`) and skips WhatsApp so sign-in works while the WhatsApp Business API is pending; fixed mode is hard-disabled outside `local`/`testing`.
-- Staff sign in with email and password through a separate `/admin/login` flow.
+- Staff sign in with email and password through a separate `/admin/login` flow. For local development only, a default admin login (`ADMIN_DEV_EMAIL` / `ADMIN_DEV_PASSWORD`, defaults `admin@freshfreeze.test` / `password`) is auto-provisioned on first successful sign-in via `ResolveDevelopmentAdmin` with a hashed password and audited as `mode=development_default_admin`; it is hard-disabled outside `APP_ENV=local` and never elevates an existing customer or inactive staff account.
 - API clients authenticate with Laravel Sanctum personal access tokens; logout revokes the current token.
 - Staff two-factor authentication is not mandatory in the current unit.
 
