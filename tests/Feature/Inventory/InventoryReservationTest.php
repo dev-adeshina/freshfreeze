@@ -7,7 +7,7 @@ use App\Domains\Inventory\Actions\ConfirmInventoryReservation;
 use App\Domains\Inventory\Actions\ExpireActiveInventoryReservations;
 use App\Domains\Inventory\Actions\ExpireInventoryReservation;
 use App\Domains\Inventory\Actions\ReleaseInventoryReservation;
-use App\Domains\Inventory\Actions\ReserveInventoryForCheckout;
+use App\Domains\Inventory\Actions\ReserveInventoryForPayment;
 use App\Domains\Inventory\Enums\InventoryBatchStatus;
 use App\Domains\Inventory\Enums\InventoryMovementType;
 use App\Domains\Inventory\Enums\InventoryReservationStatus;
@@ -60,7 +60,7 @@ function reservationBatch(ProductVariation $variation, string $quantity, array $
 
 function reserveStock(string $checkoutKey, ProductVariation $variation, string $quantity, ?CarbonInterface $expiresAt = null, ?string $referenceType = null, ?int $referenceId = null): Collection
 {
-    return app(ReserveInventoryForCheckout::class)->handle(
+    return app(ReserveInventoryForPayment::class)->handle(
         $checkoutKey,
         [['product_variation_id' => $variation->id, 'quantity' => $quantity]],
         $expiresAt,
@@ -122,13 +122,25 @@ test('reservations are idempotent and cannot exceed available stock', function (
         ->and(app(ListInventoryAvailability::class)->forVariation($variation->id)['reserved_quantity'])->toBe('6.00');
 });
 
+test('payment-time reservations hold stock without a timeout until a policy is approved', function () {
+    $variation = reservationVariation();
+    reservationBatch($variation, '10.00');
+
+    $reservation = reserveStock('checkout-no-timeout', $variation, '4.00')->first();
+
+    expect($reservation->status)->toBe(InventoryReservationStatus::Active)
+        ->and($reservation->expires_at)->toBeNull()
+        ->and(app(ExpireActiveInventoryReservations::class)->handle())->toBe(0)
+        ->and(app(ListInventoryAvailability::class)->forVariation($variation->id)['available_quantity'])->toBe('6.00');
+});
+
 test('multi-line checkout reservations roll back completely when one line is short', function () {
     $chicken = reservationVariation('Chicken');
     $beef = reservationVariation('Beef');
     reservationBatch($chicken, '10.00');
     reservationBatch($beef, '1.00');
 
-    expect(fn () => app(ReserveInventoryForCheckout::class)->handle('checkout-multi', [
+    expect(fn () => app(ReserveInventoryForPayment::class)->handle('checkout-multi', [
         ['product_variation_id' => $chicken->id, 'quantity' => '4.00'],
         ['product_variation_id' => $beef->id, 'quantity' => '2.00'],
     ]))->toThrow(ValidationException::class);
@@ -369,7 +381,7 @@ while (! file_exists(\$job['go_file'])) {
     usleep(1000);
 }
 try {
-    app(App\\Domains\\Inventory\\Actions\\ReserveInventoryForCheckout::class)->handle(
+    app(App\\Domains\\Inventory\\Actions\\ReserveInventoryForPayment::class)->handle(
         \$job['checkout_key'],
         [['product_variation_id' => \$job['variation_id'], 'quantity' => \$job['quantity']]],
     );

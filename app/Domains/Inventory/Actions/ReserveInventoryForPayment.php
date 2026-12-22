@@ -15,7 +15,12 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-class ReserveInventoryForCheckout
+/**
+ * Reserves sellable stock at payment time (approved Unit 011 §7 decision), keyed by a
+ * stable checkout/payment attempt identifier. No expiry duration is applied by default;
+ * callers pass an explicit expiresAt only once a timeout policy is approved.
+ */
+class ReserveInventoryForPayment
 {
     /**
      * @param  list<array{product_variation_id: mixed, quantity: mixed}>  $lines

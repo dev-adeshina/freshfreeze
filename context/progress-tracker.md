@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 011 implemented and verified: database-authoritative usable/reserved/available quantities, concurrency-safe checkout reservations with confirm/release/expiry states and availability checks exposed to catalogue/checkout APIs.
+- Unit 011 implemented and verified: database-authoritative usable/reserved/available quantities, concurrency-safe payment-time reservations with confirm/release/expiry states and availability checks exposed to catalogue/checkout APIs.
 
 ## Completed
 
@@ -80,12 +80,12 @@ Update this file after every meaningful implementation change.
   - Evidence: `php artisan test --compact tests/Feature/Inventory/InventoryManagementTest.php` (pass, 6 tests / 82 assertions), `php artisan test --compact` (pass, 117 tests / 921 assertions), `vendor/bin/pint --dirty --format agent` (pass), `npm run types:check` (pass), `npm run build` (pass), `php artisan migrate --force` on local MySQL (pass), migration rollback/re-apply smoke check on a fresh SQLite file (pass).
   - Unit 010 §7 decisions remain unconfirmed; current choices (supplier + received timestamp required, expiry/processed/frozen dates optional, 2-decimal variation-sale-unit quantities with no cross-unit conversion, 5.00-unit default low-stock threshold) are recorded as assumptions in `context/architecture.md` §3.6.
 
-- Unit 011 — Inventory Reservation and Availability (COMPLETE, 2026-12-22, assumptions documented)
+- Unit 011 — Inventory Reservation and Availability (COMPLETE, 2026-12-22, §7 decision confirmed)
   - New `inventory_reservations` table (`2026_12_22_214240_create_inventory_reservations_table`) with checkout-key idempotency `(checkout_key, product_variation_id)`, quantity, status (`active`/`confirmed`/`released`/`expired`), optional caller-supplied `expires_at`, optional polymorphic order/cart reference, transition timestamps and actor. `InventoryReservation` model/enum/factory and `ProductVariation::inventoryReservations()` relation added.
-  - `ListInventoryAvailability` computes usable/reserved/available quantities with 2-decimal fixed precision from authoritative database records, excluding non-active/expired batches and inactive/expired reservations. `ReserveInventoryForCheckout` atomically reserves lines under `product_variation` row locks; `ConfirmInventoryReservation` deducts usable batch stock in deterministic batch-ID order and appends `reservation_confirmed` movements; `ReleaseInventoryReservation`, `ExpireInventoryReservation` and `ExpireActiveInventoryReservations` return stock exactly once with idempotent transitions. `RecordInventoryAdjustment` now also locks the variation row and only accepts manual adjustment types; the admin adjustment dropdown uses `isManualAdjustment()`.
+  - `ListInventoryAvailability` computes usable/reserved/available quantities with 2-decimal fixed precision from authoritative database records, excluding non-active/expired batches and inactive/expired reservations. `ReserveInventoryForPayment` atomically reserves lines at payment time under `product_variation` row locks; `ConfirmInventoryReservation` deducts usable batch stock in deterministic batch-ID order and appends `reservation_confirmed` movements; `ReleaseInventoryReservation`, `ExpireInventoryReservation` and `ExpireActiveInventoryReservations` return stock exactly once with idempotent transitions. `RecordInventoryAdjustment` now also locks the variation row and only accepts manual adjustment types; the admin adjustment dropdown uses `isManualAdjustment()`.
   - Availability exposed additively on catalogue variation resources and via `GET /api/v1/inventory/availability` (checkout clients); no multi-warehouse allocation or FIFO pre-order allocation.
-  - Evidence: `php artisan test --compact tests/Feature/Inventory/InventoryReservationTest.php` (pass, 10 tests / 69 assertions including a two-process competing-reservation concurrency test), `php artisan test --compact` (pass, 127 tests / 990 assertions), `vendor/bin/pint --dirty --format agent` (pass), `npm run types:check` (pass), `npm run build` (pass), `php artisan migrate --force` on local MySQL (pass), rollback/re-apply migration check on a fresh SQLite file (pass), two-process MySQL concurrency smoke check (pass: 1 reserved, 1 rejected, 6.00 reserved).
-  - Unit 011 §7 decisions remain unconfirmed; reservation timing (checkout attempt) and no hard-coded expiry duration (explicit caller-supplied `expires_at`) are recorded as assumptions in `context/architecture.md` §3.7.
+  - Evidence: `php artisan test --compact tests/Feature/Inventory/InventoryReservationTest.php` (pass, 11 tests / 73 assertions including a two-process competing-reservation concurrency test and a no-timeout payment-time reservation test), `php artisan test --compact` (pass, 128 tests / 994 assertions), `vendor/bin/pint --dirty --format agent` (pass), `npm run types:check` (pass), `npm run build` (pass), `php artisan migrate --force` on local MySQL (pass), rollback/re-apply migration check on a fresh SQLite file (pass), two-process MySQL concurrency smoke check (pass: 1 reserved, 1 rejected, 6.00 reserved).
+  - Unit 011 §7 confirmed 2026-12-22: stock is reserved at payment, with no reservation/payment timeout policy yet (`expires_at` remains null); recorded as an approved decision in `context/architecture.md` §3.7.
 
 ## In Progress
 
@@ -93,7 +93,7 @@ Update this file after every meaningful implementation change.
 
 ## Next Up
 
-- Unit 012 per the revised plan (confirm its specification before starting); Unit 008 §7, Unit 010 §7 and Unit 011 §7 assumptions remain open for confirmation.
+- Unit 012 per the revised plan (confirm its specification before starting); Unit 008 §7 and Unit 010 §7 assumptions remain open for confirmation.
 
 ## Open Questions
 
@@ -101,7 +101,6 @@ Update this file after every meaningful implementation change.
 - Confirm whether customer web, admin, and mobile prototypes should remain in one workspace or split into separate visual canvases. (current assumption: one workspace)
 - Unit 008 §7: confirm exact product attributes, storage-condition choices and whether product-level pre-order eligibility is needed. Current implementation assumes `frozen`/`chilled`, `kg`/`piece`/`pack`, 2-decimal quantities and product-level `is_pre_order_eligible` (see `context/architecture.md` §3.5).
 - Unit 010 §7: confirm mandatory batch metadata fields, minimum stock threshold policy, and any unit-conversion rules. Current implementation assumes supplier name + received date are required; expiry/processing/freezing dates are optional metadata; quantities use the variation sale unit with 2-decimal precision and no cross-unit conversion; low stock is indicated when usable on-hand is <= 5.00 units (or 0 when out of stock) as a documented default until thresholds are configured.
-- Unit 011 §7: confirm when reservation begins relative to payment and the approved reservation/payment timeout policy. Current implementation assumes reservation begins at checkout attempt and uses no hard-coded duration (caller supplies explicit `expires_at`, or `null` for no expiry); see `context/architecture.md` §3.7.
 
 ## Architecture Decisions
 
@@ -113,6 +112,7 @@ Update this file after every meaningful implementation change.
 - Unit 005 (revised) admin foundation uses Laravel-rendered Inertia React pages in the same app rather than a separately mounted React admin SPA; the admin shell is a dedicated layout, not a second design system. Original admin prototype routes were relocated to `/prototype/admin/*` so canonical `/admin/*` paths can render the foundation.
 - Revised spec pack (40-unit renumbered plan) is present alongside older numbered unit files in this working tree; tracker/progress entries are aligned to revised Units 001–006.
 - Unit 006 uses Laravel Sanctum personal access tokens for API auth; staff web auth uses the `staff` session guard and customer web auth uses the `web` guard. Customer OTP codes are hashed at rest and WhatsApp code delivery is a provider-agnostic database notification until the WhatsApp provider is selected.
+- Unit 011 §7 (approved 2026-12-22): reservations begin at payment (`ReserveInventoryForPayment`), not at checkout initiation; no reservation/payment timeout is enforced yet (`expires_at` stays null; no hard-coded duration). See `context/architecture.md` §3.7.
 
 ## Session Notes
 
@@ -125,4 +125,4 @@ Update this file after every meaningful implementation change.
 - Resolved `context/issues/issues-002.md`: pending Unit 007 migration `2026_12_22_092000_create_customer_addresses_table` was applied to the local MySQL database (`php artisan migrate --force`), fixing the `/account` 500 (`customer_addresses` missing).
 - Added a local-only default admin login (`ADMIN_DEV_EMAIL` / `ADMIN_DEV_PASSWORD`, defaults `admin@freshfreeze.test` / `password`) via `ResolveDevelopmentAdmin` and `StaffLoginRequest`; auto-provisions an active staff account with a hashed password on first use, is displayed on `/admin/login` only in `local`, and is hard-disabled outside `local`. Verified end-to-end against local MySQL and audited as `mode=development_default_admin`.
 - Local-only default admin login (`ResolveDevelopmentAdmin`) now grants the `development-administrator` role with `catalog.manage`, `pricing.manage` and `inventory.manage` so Unit 008–010 admin flows can be exercised locally; it remains hard-disabled outside `local`/`testing`.
-- Resume by confirming next requested unit/spec before starting. Unit 011 is next per the revised plan; Unit 008 §7 and Unit 010 §7 assumptions should be confirmed before any schema adjustment.
+- Resume by confirming next requested unit/spec before starting. Unit 012 is next per the revised plan; Unit 008 §7 and Unit 010 §7 assumptions should be confirmed before any schema adjustment. Unit 011 §7 is resolved (reserve on payment, no timeout yet).
