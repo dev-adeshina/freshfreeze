@@ -8,6 +8,7 @@ use App\Domains\Identity\Actions\VerifyCustomerOtp;
 use App\Enums\AccountType;
 use App\Http\Requests\Auth\RequestCustomerOtpRequest;
 use App\Http\Requests\Auth\VerifyCustomerOtpRequest;
+use App\Services\WhatsApp\WhatsAppDeliveryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,7 +25,14 @@ class CustomerAuthController
     public function requestOtp(RequestCustomerOtpRequest $request, IssueCustomerOtp $issueCustomerOtp): RedirectResponse
     {
         $phone = $request->validated('phone');
-        $issueCustomerOtp->handle($phone, $request);
+
+        try {
+            $issueCustomerOtp->handle($phone, $request);
+        } catch (WhatsAppDeliveryException) {
+            return back()->withErrors([
+                'phone' => 'We could not send a verification code right now. Please try again in a moment.',
+            ]);
+        }
 
         $request->session()->put('customer_auth_phone', $phone);
 

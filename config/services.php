@@ -35,4 +35,15 @@ return [
         ],
     ],
 
+    'whatsapp' => [
+        'access_token' => env('WHATSAPP_ACCESS_TOKEN'),
+        'messaging_account_id' => env('WHATSAPP_MESSAGING_ACCOUNT_ID'),
+        'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
+        'otp_template' => env('WHATSAPP_OTP_TEMPLATE', 'otp_auth'),
+        'otp_template_language' => env('WHATSAPP_OTP_TEMPLATE_LANGUAGE', 'en_US'),
+        'otp_template_has_url_button' => (bool) env('WHATSAPP_OTP_TEMPLATE_HAS_URL_BUTTON', true),
+        'log_audit_notification' => (bool) env('WHATSAPP_LOG_AUDIT_NOTIFICATION', true),
+        'dev_otp' => env('WHATSAPP_DEV_OTP', '123456'),
+    ],
+
 ];

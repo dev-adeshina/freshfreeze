@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Notifications\Channels\WhatsAppOtpChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 
@@ -10,16 +11,24 @@ class CustomerOtpNotification extends Notification
     use Queueable;
 
     /**
+     * Create a new notification instance.
+     */
+    public function __construct(public string $code) {}
+
+    /**
      * Get the notification's delivery channels.
      *
-     * The database channel is a provider-agnostic stand-in until the WhatsApp
-     * delivery provider is selected. The OTP value is never persisted here.
-     *
-     * @return array<int, string>
+     * @return array<int, class-string>
      */
     public function via(object $notifiable): array
     {
-        return ['database'];
+        $channels = [WhatsAppOtpChannel::class];
+
+        if (config('services.whatsapp.log_audit_notification', true)) {
+            $channels[] = 'database';
+        }
+
+        return $channels;
     }
 
     /**

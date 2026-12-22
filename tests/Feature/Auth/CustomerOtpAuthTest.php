@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Notifications\CustomerOtpNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 
 test('customer can request and verify otp to receive an api token', function () {
@@ -113,16 +114,33 @@ test('otp code is rejected after the maximum number of failed attempts', functio
 });
 
 test('otp notification payload does not contain the verification code', function () {
+    config()->set('services.whatsapp.access_token', 'test-token');
+    config()->set('services.whatsapp.phone_number_id', '123456789');
+    config()->set('services.whatsapp.otp_template', 'otp_auth');
+    config()->set('services.whatsapp.otp_template_language', 'en');
+    config()->set('services.whatsapp.otp_template_has_url_button', false);
+    config()->set('services.whatsapp.log_audit_notification', true);
+
+    Http::fake([
+        'graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.test']]], 200),
+    ]);
+
     $this->postJson('/api/v1/auth/customer/otp/request', [
         'phone' => '08012345678',
     ])->assertOk();
+
+    Http::assertSent(function ($request) {
+        return str_contains($request->url(), '/123456789/messages')
+            && $request['messaging_product'] === 'whatsapp'
+            && $request['to'] === '2348012345678';
+    });
 
     $notification = DB::table('notifications')->first();
     expect($notification)->not->toBeNull();
 
     $payload = json_decode($notification->data, true);
     expect($payload)->not->toHaveKey('code');
-    expect($notification->data)->not->toContain('code_hash');
+    expect($notification->data)->not->toContain('"code"');
 });
 
 test('customer token can access customer endpoint and logout revokes token', function () {
@@ -158,4 +176,159 @@ test('staff cannot use customer api context and unauthenticated api receives 401
         ->getJson('/api/v1/auth/customer/me')
         ->assertStatus(403)
         ->assertJson(['message' => 'This action is unauthorized.', 'errors' => []]);
+});
+
+test('api otp request returns 503 and records failure when whatsapp delivery fails', function () {
+    config()->set('services.whatsapp.access_token', 'test-token');
+    config()->set('services.whatsapp.phone_number_id', '123456789');
+    config()->set('services.whatsapp.otp_template', 'otp_auth');
+    config()->set('services.whatsapp.otp_template_language', 'en');
+    config()->set('services.whatsapp.otp_template_has_url_button', false);
+    config()->set('services.whatsapp.log_audit_notification', true);
+
+    Http::fake([
+        'graph.facebook.com/*' => Http::response([
+            'error' => [
+                'message' => 'Authentication Error',
+                'type' => 'OAuthException',
+                'code' => 190,
+                'error_subcode' => 463,
+            ],
+        ], 401),
+    ]);
+
+    $response = $this->postJson('/api/v1/auth/customer/otp/request', [
+        'phone' => '08012345678',
+    ]);
+
+    $response->assertStatus(503)->assertJson([
+        'message' => 'Unable to send verification code right now. Please try again.',
+        'errors' => [],
+    ]);
+
+    $this->assertDatabaseMissing('authentication_audits', ['event' => 'customer.otp.requested']);
+    $this->assertDatabaseHas('authentication_audits', [
+        'event' => 'customer.otp.send_failed',
+        'account_type' => 'customer',
+        'identifier' => '+2348012345678',
+    ]);
+    $this->assertDatabaseCount('customer_otp_codes', 0);
+
+    $notification = DB::table('notifications')->first();
+    expect($notification)->toBeNull();
+});
+
+test('web otp request returns friendly error when whatsapp delivery fails', function () {
+    config()->set('services.whatsapp.access_token', 'test-token');
+    config()->set('services.whatsapp.phone_number_id', '123456789');
+    config()->set('services.whatsapp.otp_template', 'otp_auth');
+    config()->set('services.whatsapp.otp_template_language', 'en');
+    config()->set('services.whatsapp.otp_template_has_url_button', false);
+    config()->set('services.whatsapp.log_audit_notification', true);
+
+    Http::fake([
+        'graph.facebook.com/*' => Http::response([
+            'error' => ['message' => 'Authentication Error', 'code' => 190],
+        ], 401),
+    ]);
+
+    $response = $this->from('/customer/login')->post('/customer/login/otp', [
+        'phone' => '08012345678',
+    ]);
+
+    $response->assertRedirect('/customer/login');
+    $response->assertSessionHasErrors(['phone']);
+    $response->assertSessionMissing('customer_auth_phone');
+    $this->assertDatabaseHas('authentication_audits', [
+        'event' => 'customer.otp.send_failed',
+        'identifier' => '+2348012345678',
+    ]);
+    $this->assertDatabaseCount('customer_otp_codes', 0);
+});
+
+test('local development uses a fixed otp stored hashed without whatsapp delivery', function () {
+    $this->app['env'] = 'local';
+    Http::preventStrayRequests();
+
+    $this->postJson('/api/v1/auth/customer/otp/request', [
+        'phone' => '08012345678',
+    ])->assertOk();
+
+    $otp = CustomerOtpCode::query()->where('phone', '+2348012345678')->firstOrFail();
+    expect($otp->code_hash)->not->toBe('123456');
+    expect(Hash::check('123456', $otp->code_hash))->toBeTrue();
+
+    $this->assertDatabaseHas('authentication_audits', [
+        'event' => 'customer.otp.requested',
+        'identifier' => '+2348012345678',
+        'metadata' => json_encode(['mode' => 'development_fixed_otp']),
+    ]);
+
+    $this->postJson('/api/v1/auth/customer/otp/verify', [
+        'phone' => '08012345678',
+        'code' => '123456',
+        'device_name' => 'dev-device',
+    ])->assertOk()->assertJsonPath('user.phone', '+2348012345678');
+});
+
+test('customer can sign in on the web with the local development otp', function () {
+    $this->app['env'] = 'local';
+    $this->withSession(['_token' => 'dev-csrf-token']);
+    Http::preventStrayRequests();
+
+    $this->from('/customer/login')->post('/customer/login/otp', [
+        '_token' => 'dev-csrf-token',
+        'phone' => '08012345678',
+    ])->assertRedirect(route('customer.login.verify'));
+
+    $this->post('/customer/login/verify', [
+        '_token' => 'dev-csrf-token',
+        'phone' => '08012345678',
+        'code' => '123456',
+    ])->assertRedirect(route('account'));
+
+    $this->assertAuthenticated('web');
+});
+
+test('development otp is disabled outside local environment', function () {
+    $this->app['env'] = 'production';
+    config()->set('services.whatsapp.dev_otp', '123456');
+    config()->set('services.whatsapp.access_token', 'test-token');
+    config()->set('services.whatsapp.phone_number_id', '123456789');
+    config()->set('services.whatsapp.log_audit_notification', false);
+
+    Http::fake([
+        'graph.facebook.com/*' => Http::response([
+            'error' => ['message' => 'Authentication Error', 'code' => 190],
+        ], 401),
+    ]);
+
+    $this->postJson('/api/v1/auth/customer/otp/request', [
+        'phone' => '08012345678',
+    ])->assertStatus(503);
+
+    $this->assertDatabaseCount('customer_otp_codes', 0);
+    $this->assertDatabaseHas('authentication_audits', [
+        'event' => 'customer.otp.send_failed',
+        'identifier' => '+2348012345678',
+    ]);
+});
+
+test('blank dev otp restores whatsapp delivery in local', function () {
+    $this->app['env'] = 'local';
+    config()->set('services.whatsapp.dev_otp', '');
+    config()->set('services.whatsapp.access_token', 'test-token');
+    config()->set('services.whatsapp.phone_number_id', '123456789');
+    config()->set('services.whatsapp.log_audit_notification', false);
+
+    Http::fake([
+        'graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.test']]], 200),
+    ]);
+
+    $this->postJson('/api/v1/auth/customer/otp/request', [
+        'phone' => '08012345678',
+    ])->assertOk();
+
+    $otp = CustomerOtpCode::query()->where('phone', '+2348012345678')->firstOrFail();
+    expect(Hash::check('123456', $otp->code_hash))->toBeFalse();
 });

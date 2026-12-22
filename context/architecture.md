@@ -516,7 +516,7 @@ Customers and administrators/staff use separate authentication entry points and 
 
 Approved mechanisms:
 
-- Customers sign in with a phone number and a six-digit WhatsApp OTP. The code is stored only as a hash and is never written to logs or notification payloads. WhatsApp provider delivery is wired at the integration boundary when the provider decision is implemented (open decision #9); until then, the database notification channel is a provider-agnostic, testable stand-in and real OTP delivery to customers remains a follow-up dependency.
+- Customers sign in with a phone number and a six-digit OTP delivered through the Meta WhatsApp Cloud API integration (`app/Services/WhatsApp/WhatsAppCloudApiClient.php` and `app/Notifications/Channels/WhatsAppOtpChannel.php`). The code is stored only as a hash and is never written to logs or notification payloads; provider failures produce safe user-facing errors and secret-free audit records. In `APP_ENV=local`, a configurable fixed development OTP (`WHATSAPP_DEV_OTP`, default `123456`) skips WhatsApp delivery so local sign-in works without live Meta credentials; it is disabled outside `local`.
 - Staff sign in with email and password through a separate `/admin/login` flow.
 - API clients authenticate with Laravel Sanctum personal access tokens; logout revokes the current token.
 - Staff two-factor authentication is not mandatory in the current unit.

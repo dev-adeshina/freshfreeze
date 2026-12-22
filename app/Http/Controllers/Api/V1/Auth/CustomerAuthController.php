@@ -8,6 +8,7 @@ use App\Domains\Identity\Actions\VerifyCustomerOtp;
 use App\Enums\AccountType;
 use App\Http\Requests\Auth\RequestCustomerOtpRequest;
 use App\Http\Requests\Auth\VerifyCustomerOtpRequest;
+use App\Services\WhatsApp\WhatsAppDeliveryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -15,7 +16,14 @@ class CustomerAuthController
 {
     public function requestOtp(RequestCustomerOtpRequest $request, IssueCustomerOtp $issueCustomerOtp): JsonResponse
     {
-        $issueCustomerOtp->handle($request->validated('phone'), $request);
+        try {
+            $issueCustomerOtp->handle($request->validated('phone'), $request);
+        } catch (WhatsAppDeliveryException) {
+            return response()->json([
+                'message' => 'Unable to send verification code right now. Please try again.',
+                'errors' => (object) [],
+            ], 503);
+        }
 
         return response()->json([
             'message' => 'If the phone number is eligible, a verification code has been sent.',
