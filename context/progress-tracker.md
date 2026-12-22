@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 010 implemented and verified: single-Ibadan-warehouse supplier receiving, traceable batches/movements, adjustments, damage/expiry exclusion and low-stock indicators in the admin inventory screen.
+- Unit 011 implemented and verified: database-authoritative usable/reserved/available quantities, concurrency-safe checkout reservations with confirm/release/expiry states and availability checks exposed to catalogue/checkout APIs.
 
 ## Completed
 
@@ -80,13 +80,20 @@ Update this file after every meaningful implementation change.
   - Evidence: `php artisan test --compact tests/Feature/Inventory/InventoryManagementTest.php` (pass, 6 tests / 82 assertions), `php artisan test --compact` (pass, 117 tests / 921 assertions), `vendor/bin/pint --dirty --format agent` (pass), `npm run types:check` (pass), `npm run build` (pass), `php artisan migrate --force` on local MySQL (pass), migration rollback/re-apply smoke check on a fresh SQLite file (pass).
   - Unit 010 §7 decisions remain unconfirmed; current choices (supplier + received timestamp required, expiry/processed/frozen dates optional, 2-decimal variation-sale-unit quantities with no cross-unit conversion, 5.00-unit default low-stock threshold) are recorded as assumptions in `context/architecture.md` §3.6.
 
+- Unit 011 — Inventory Reservation and Availability (COMPLETE, 2026-12-22, assumptions documented)
+  - New `inventory_reservations` table (`2026_12_22_214240_create_inventory_reservations_table`) with checkout-key idempotency `(checkout_key, product_variation_id)`, quantity, status (`active`/`confirmed`/`released`/`expired`), optional caller-supplied `expires_at`, optional polymorphic order/cart reference, transition timestamps and actor. `InventoryReservation` model/enum/factory and `ProductVariation::inventoryReservations()` relation added.
+  - `ListInventoryAvailability` computes usable/reserved/available quantities with 2-decimal fixed precision from authoritative database records, excluding non-active/expired batches and inactive/expired reservations. `ReserveInventoryForCheckout` atomically reserves lines under `product_variation` row locks; `ConfirmInventoryReservation` deducts usable batch stock in deterministic batch-ID order and appends `reservation_confirmed` movements; `ReleaseInventoryReservation`, `ExpireInventoryReservation` and `ExpireActiveInventoryReservations` return stock exactly once with idempotent transitions. `RecordInventoryAdjustment` now also locks the variation row and only accepts manual adjustment types; the admin adjustment dropdown uses `isManualAdjustment()`.
+  - Availability exposed additively on catalogue variation resources and via `GET /api/v1/inventory/availability` (checkout clients); no multi-warehouse allocation or FIFO pre-order allocation.
+  - Evidence: `php artisan test --compact tests/Feature/Inventory/InventoryReservationTest.php` (pass, 10 tests / 69 assertions including a two-process competing-reservation concurrency test), `php artisan test --compact` (pass, 127 tests / 990 assertions), `vendor/bin/pint --dirty --format agent` (pass), `npm run types:check` (pass), `npm run build` (pass), `php artisan migrate --force` on local MySQL (pass), rollback/re-apply migration check on a fresh SQLite file (pass), two-process MySQL concurrency smoke check (pass: 1 reserved, 1 rejected, 6.00 reserved).
+  - Unit 011 §7 decisions remain unconfirmed; reservation timing (checkout attempt) and no hard-coded expiry duration (explicit caller-supplied `expires_at`) are recorded as assumptions in `context/architecture.md` §3.7.
+
 ## In Progress
 
 - None.
 
 ## Next Up
 
-- Unit 011 per the revised plan (confirm its specification before starting); Unit 008 §7 and Unit 010 §7 assumptions remain open for confirmation.
+- Unit 012 per the revised plan (confirm its specification before starting); Unit 008 §7, Unit 010 §7 and Unit 011 §7 assumptions remain open for confirmation.
 
 ## Open Questions
 
@@ -94,6 +101,7 @@ Update this file after every meaningful implementation change.
 - Confirm whether customer web, admin, and mobile prototypes should remain in one workspace or split into separate visual canvases. (current assumption: one workspace)
 - Unit 008 §7: confirm exact product attributes, storage-condition choices and whether product-level pre-order eligibility is needed. Current implementation assumes `frozen`/`chilled`, `kg`/`piece`/`pack`, 2-decimal quantities and product-level `is_pre_order_eligible` (see `context/architecture.md` §3.5).
 - Unit 010 §7: confirm mandatory batch metadata fields, minimum stock threshold policy, and any unit-conversion rules. Current implementation assumes supplier name + received date are required; expiry/processing/freezing dates are optional metadata; quantities use the variation sale unit with 2-decimal precision and no cross-unit conversion; low stock is indicated when usable on-hand is <= 5.00 units (or 0 when out of stock) as a documented default until thresholds are configured.
+- Unit 011 §7: confirm when reservation begins relative to payment and the approved reservation/payment timeout policy. Current implementation assumes reservation begins at checkout attempt and uses no hard-coded duration (caller supplies explicit `expires_at`, or `null` for no expiry); see `context/architecture.md` §3.7.
 
 ## Architecture Decisions
 

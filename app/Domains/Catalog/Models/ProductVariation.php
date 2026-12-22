@@ -4,6 +4,7 @@ namespace App\Domains\Catalog\Models;
 
 use App\Domains\Catalog\Enums\ProductSaleUnit;
 use App\Domains\Inventory\Models\InventoryBatch;
+use App\Domains\Inventory\Models\InventoryReservation;
 use App\Domains\Pricing\Models\ProductPrice;
 use Database\Factories\ProductVariationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -88,5 +89,13 @@ class ProductVariation extends Model
     public function inventoryBatches(): HasMany
     {
         return $this->hasMany(InventoryBatch::class, 'product_variation_id');
+    }
+
+    /**
+     * @return HasMany<InventoryReservation, $this>
+     */
+    public function inventoryReservations(): HasMany
+    {
+        return $this->hasMany(InventoryReservation::class, 'product_variation_id');
     }
 }

@@ -84,7 +84,7 @@ class InventoryBatchController
                 fn (InventoryMovementType $type): array => ['value' => $type->value, 'label' => $type->label()],
                 array_values(array_filter(
                     InventoryMovementType::cases(),
-                    fn (InventoryMovementType $type): bool => $type !== InventoryMovementType::Received,
+                    fn (InventoryMovementType $type): bool => $type->isManualAdjustment(),
                 )),
             ),
             'filters' => ['q' => $search, 'status' => $status],

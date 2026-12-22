@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Catalog\ProductController as CatalogProductContr
 use App\Http\Controllers\Api\V1\Customer\CustomerAddressController;
 use App\Http\Controllers\Api\V1\Customer\CustomerProfileController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\Inventory\AvailabilityController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function (): void {
@@ -21,6 +22,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->where('product', '[A-Za-z0-9._-]+')
             ->name('show');
     });
+
+    Route::get('/inventory/availability', [AvailabilityController::class, 'index'])->name('inventory.availability');
 
     Route::prefix('auth')->name('auth.')->group(function (): void {
         Route::post('/customer/otp/request', [CustomerAuthController::class, 'requestOtp'])

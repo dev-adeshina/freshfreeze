@@ -5,6 +5,7 @@ namespace App\Http\Resources\Catalog;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductVariation;
 use App\Domains\Catalog\Support\MediaReference;
+use App\Domains\Inventory\Queries\ListInventoryAvailability;
 use App\Domains\Pricing\Support\KoboMoney;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -33,7 +34,21 @@ class ProductResource extends JsonResource
             'image_path' => $this->image_path,
             'image_url' => MediaReference::resolveUrl($this->image_disk, $this->image_path),
             'sort_order' => $this->sort_order,
-            'variations' => $this->whenLoaded('variations', fn (): array => ProductVariationResource::collection($this->variations)->resolve()),
+            'variations' => $this->whenLoaded('variations', function (): array {
+                $availability = app(ListInventoryAvailability::class)->handle($this->variations->modelKeys());
+
+                return $this->variations
+                    ->map(fn (ProductVariation $variation): array => (new ProductVariationResource($variation))
+                        ->withAvailability($availability[$variation->id] ?? [
+                            'usable_on_hand' => '0.00',
+                            'reserved_quantity' => '0.00',
+                            'available_quantity' => '0.00',
+                            'in_stock' => false,
+                        ])
+                        ->resolve())
+                    ->values()
+                    ->all();
+            }),
             'lowest_price' => $this->whenLoaded('variations', function (): ?array {
                 $lowest = $this->variations
                     ->map(fn (ProductVariation $variation): ?int => $variation->price?->price_kobo)

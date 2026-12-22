@@ -2,6 +2,7 @@
 
 namespace App\Domains\Inventory\Actions;
 
+use App\Domains\Catalog\Models\ProductVariation;
 use App\Domains\Inventory\Enums\InventoryBatchStatus;
 use App\Domains\Inventory\Enums\InventoryMovementType;
 use App\Domains\Inventory\Models\InventoryBatch;
@@ -20,7 +21,7 @@ class RecordInventoryAdjustment
     {
         $type = InventoryMovementType::tryFrom((string) ($attributes['type'] ?? ''));
 
-        if (! $type instanceof InventoryMovementType || $type === InventoryMovementType::Received) {
+        if (! $type instanceof InventoryMovementType || ! $type->isManualAdjustment()) {
             throw ValidationException::withMessages(['type' => 'Select a valid adjustment type.']);
         }
 
@@ -30,6 +31,11 @@ class RecordInventoryAdjustment
             : null;
 
         return DB::transaction(function () use ($actor, $batch, $type, $quantity, $notes): InventoryMovement {
+            ProductVariation::query()
+                ->whereKey($batch->product_variation_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $lockedBatch = InventoryBatch::query()
                 ->whereKey($batch->id)
                 ->lockForUpdate()
