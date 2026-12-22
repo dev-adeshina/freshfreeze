@@ -67,13 +67,19 @@ Update this file after every meaningful implementation change.
   - Evidence: `php artisan test --compact` (pass, 98 tests / 716 assertions, including new `tests/Feature/Catalog/CatalogManagementTest.php`), `vendor/bin/pint --dirty --format agent` (pass), `npm run types:check` (pass), `npm run build` (pass), `php artisan migrate --force` on local MySQL (pass), migration rollback/re-apply smoke check on a fresh SQLite database (pass).
   - Unit 008 §7 decisions remain unconfirmed; current choices (product attributes, `frozen`/`chilled`, product-level pre-order eligibility, sale units and quantity precision) are recorded as assumptions in `context/architecture.md` §3.5.
 
+- Unit 009 — Product Pricing Management (COMPLETE, 2026-12-22)
+  - Current selling prices stored per variation as integer NGN kobo (`product_prices`, one row per variation) with immutable change history (`product_price_histories`: previous/new kobo, actor, effective timestamp). Manual admin updates use `SetVariationPrice` (transaction + row locks) and require `pricing.manage`; optional effective timestamp defaults to now.
+  - Public catalogue/API now expose current variation prices and lowest product price; admin product detail shows current price, price editor (authorized staff only), and full price history. `QuoteVariationPrice`/`PriceQuote` provide immutable fixed-precision snapshots for future cart/order calculations.
+  - Unit 009 §7 decisions (resolved by implementation): money is integer NGN kobo (minor units, no floats); pricing is variation-specific (supports independent kg/piece/pack prices per variation).
+  - Evidence: `php artisan test --compact tests/Feature/Pricing/PricingManagementTest.php` (pass, 13 tests / 123 assertions), `php artisan test --compact tests/Feature/Catalog/CatalogManagementTest.php` (pass, 22 tests / 174 assertions), `php artisan test --compact` (pass, 111 tests / 839 assertions), `vendor/bin/pint --dirty --format agent` (pass), `npm run types:check` (pass), `npm run build` (pass), `php artisan migrate --force` on local MySQL (pass).
+
 ## In Progress
 
 - None.
 
 ## Next Up
 
-- Unit 009 per the revised plan, after confirming Unit 008 §7 assumptions if the product schema needs adjustment.
+- Unit 010 per the revised plan, after confirming Unit 008 §7 assumptions if the product schema needs adjustment.
 
 ## Open Questions
 

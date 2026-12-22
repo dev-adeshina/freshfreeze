@@ -9,6 +9,13 @@ export interface CatalogCategory {
   updated_at?: string | null;
 }
 
+export interface CatalogPrice {
+  price_kobo: number;
+  currency: string;
+  formatted: string;
+  effective_at: string | null;
+}
+
 export interface CatalogVariation {
   id: number;
   name: string;
@@ -20,8 +27,21 @@ export interface CatalogVariation {
   step_quantity: string;
   is_active: boolean;
   sort_order: number;
+  price?: CatalogPrice | null;
   created_at?: string | null;
   updated_at?: string | null;
+}
+
+export interface PricingHistoryEntry {
+  id: number;
+  variation_id: number;
+  variation_name: string | null;
+  previous_price_kobo: number | null;
+  previous_price_formatted: string | null;
+  new_price_kobo: number;
+  new_price_formatted: string;
+  actor: string | null;
+  effective_at: string | null;
 }
 
 export interface CatalogProduct {
@@ -41,6 +61,7 @@ export interface CatalogProduct {
   sort_order: number;
   variations?: CatalogVariation[];
   variations_count?: number;
+  lowest_price?: Pick<CatalogPrice, 'price_kobo' | 'currency' | 'formatted'> | null;
   created_at?: string | null;
   updated_at?: string | null;
 }

@@ -3,7 +3,9 @@
 namespace App\Http\Resources\Catalog;
 
 use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Models\ProductVariation;
 use App\Domains\Catalog\Support\MediaReference;
+use App\Domains\Pricing\Support\KoboMoney;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -18,7 +20,7 @@ class ProductResource extends JsonResource
         return [
             'id' => $this->id,
             'category_id' => $this->category_id,
-            'category' => new ProductCategoryResource($this->whenLoaded('category')),
+            'category' => $this->whenLoaded('category', fn (): ?array => (new ProductCategoryResource($this->category))->resolve()),
             'name' => $this->name,
             'slug' => $this->slug,
             'description' => $this->description,
@@ -31,7 +33,19 @@ class ProductResource extends JsonResource
             'image_path' => $this->image_path,
             'image_url' => MediaReference::resolveUrl($this->image_disk, $this->image_path),
             'sort_order' => $this->sort_order,
-            'variations' => ProductVariationResource::collection($this->whenLoaded('variations')),
+            'variations' => $this->whenLoaded('variations', fn (): array => ProductVariationResource::collection($this->variations)->resolve()),
+            'lowest_price' => $this->whenLoaded('variations', function (): ?array {
+                $lowest = $this->variations
+                    ->map(fn (ProductVariation $variation): ?int => $variation->price?->price_kobo)
+                    ->filter()
+                    ->min();
+
+                return $lowest !== null ? [
+                    'price_kobo' => (int) $lowest,
+                    'currency' => KoboMoney::CURRENCY,
+                    'formatted' => KoboMoney::format((int) $lowest),
+                ] : null;
+            }),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Catalog;
 
 use App\Domains\Catalog\Models\ProductVariation;
+use App\Http\Resources\Pricing\ProductPriceResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -25,6 +26,7 @@ class ProductVariationResource extends JsonResource
             'step_quantity' => $this->step_quantity,
             'is_active' => $this->is_active,
             'sort_order' => $this->sort_order,
+            'price' => $this->whenLoaded('price', fn (): ?array => $this->price !== null ? (new ProductPriceResource($this->price))->resolve() : null),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

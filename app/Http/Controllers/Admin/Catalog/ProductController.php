@@ -12,6 +12,8 @@ use App\Domains\Catalog\Enums\ProductStorageCondition;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Queries\ListAdminProducts;
 use App\Domains\Catalog\Queries\ListProductCategories;
+use App\Domains\Pricing\Queries\ListProductPriceHistory;
+use App\Domains\Pricing\Support\KoboMoney;
 use App\Http\Requests\Admin\StoreProductRequest;
 use App\Http\Requests\Admin\UpdateProductRequest;
 use App\Http\Resources\Catalog\ProductCategoryResource;
@@ -68,9 +70,10 @@ class ProductController
             ->with('status', 'Product created.');
     }
 
-    public function show(Request $request, Product $product): Response
+    public function show(Request $request, Product $product, ListProductPriceHistory $listProductPriceHistory): Response
     {
-        $product->load(['category', 'variations', 'catalogAudits.user']);
+        $product->load(['category', 'variations.price', 'catalogAudits.user']);
+        $priceHistories = $listProductPriceHistory->handle($product);
 
         return Inertia::render('admin/ProductDetail', [
             'product' => (new ProductResource($product))->resolve(),
@@ -81,14 +84,26 @@ class ProductController
                 'created_at' => $audit->created_at?->toIso8601String(),
                 'metadata' => $audit->metadata,
             ])->all(),
+            'priceHistories' => $priceHistories->map(fn ($history): array => [
+                'id' => $history->id,
+                'variation_id' => $history->product_variation_id,
+                'variation_name' => $history->variation?->name,
+                'previous_price_kobo' => $history->previous_price_kobo,
+                'previous_price_formatted' => $history->previous_price_kobo !== null ? KoboMoney::format($history->previous_price_kobo) : null,
+                'new_price_kobo' => $history->new_price_kobo,
+                'new_price_formatted' => KoboMoney::format($history->new_price_kobo),
+                'actor' => $history->actor?->name,
+                'effective_at' => $history->effective_at?->toIso8601String(),
+            ])->all(),
             'canManageCatalog' => $request->user('staff')?->hasPermission('catalog.manage') ?? false,
+            'canManagePricing' => $request->user('staff')?->hasPermission('pricing.manage') ?? false,
             'flash' => ['status' => $request->session()->pull('status')],
         ]);
     }
 
     public function edit(Request $request, Product $product, ListProductCategories $listProductCategories): Response
     {
-        $product->load(['category', 'variations']);
+        $product->load(['category', 'variations.price']);
 
         return Inertia::render('admin/ProductForm', [
             ...$this->formOptions($request, $listProductCategories),

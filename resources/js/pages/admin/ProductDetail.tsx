@@ -1,23 +1,65 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { edit as editProduct, publish as publishProduct, unpublish as unpublishProduct } from '@/actions/App/Http/Controllers/Admin/Catalog/ProductController';
-import { Alert, Badge, Button, Card, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from '../../components/ui-system';
+import { update as updateVariationPrice } from '@/actions/App/Http/Controllers/Admin/Pricing/VariationPriceController';
+import { Alert, Badge, Button, Card, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, TextInput } from '../../components/ui-system';
 import AdminLayout from '../../layouts/AdminLayout';
-import type { CatalogAuditEntry, CatalogProduct } from '../../types';
+import type { CatalogAuditEntry, CatalogProduct, CatalogVariation, PricingHistoryEntry } from '../../types';
 
 interface ProductDetailProps {
   product: CatalogProduct;
   audits: CatalogAuditEntry[];
+  priceHistories: PricingHistoryEntry[];
   canManageCatalog: boolean;
+  canManagePricing: boolean;
   flash?: { status?: string | null };
 }
 
-export default function AdminProductDetail({ product, audits, canManageCatalog, flash }: ProductDetailProps) {
+function VariationPriceEditor({ variation }: { variation: CatalogVariation }) {
+  const form = useForm<{ price: string; effective_at: string }>({
+    price: '',
+    effective_at: '',
+  });
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        form.put(updateVariationPrice.url(variation.id), {
+          preserveScroll: true,
+          onSuccess: () => form.reset(),
+        });
+      }}
+      className="flex flex-wrap items-start gap-2"
+    >
+      <TextInput
+        aria-label={`Selling price in naira for ${variation.name}`}
+        placeholder="₦0.00"
+        value={form.data.price}
+        onChange={(event) => form.setData('price', event.target.value)}
+        error={form.errors.price}
+        className="w-32"
+      />
+      <TextInput
+        type="datetime-local"
+        aria-label={`Effective time for ${variation.name} price`}
+        hint="Optional — defaults to now"
+        value={form.data.effective_at}
+        onChange={(event) => form.setData('effective_at', event.target.value)}
+        error={form.errors.effective_at}
+        className="w-48"
+      />
+      <Button type="submit" size="sm" variant="secondary" disabled={form.processing}>Save price</Button>
+    </form>
+  );
+}
+
+export default function AdminProductDetail({ product, audits, priceHistories, canManageCatalog, canManagePricing, flash }: ProductDetailProps) {
   return (
     <>
       <Head title={product.name} />
       <AdminLayout
         title={product.name}
-        description="Product details, variation rules, publication status and change history."
+        description="Product details, variation rules, selling prices, publication status and change history."
         breadcrumbs={[
           { label: 'Admin', href: '/admin' },
           { label: 'Products', href: '/admin/products' },
@@ -67,8 +109,8 @@ export default function AdminProductDetail({ product, audits, canManageCatalog, 
 
           <Card padding="none">
             <div className="border-b border-[var(--color-border)] px-5 py-4">
-              <h2 className="text-base font-semibold text-[var(--color-text-primary)]">Variations / cuts</h2>
-              <p className="mt-1 text-xs text-[var(--color-text-muted)]">Sale unit and quantity rules belong to each variation of this product.</p>
+              <h2 className="text-base font-semibold text-[var(--color-text-primary)]">Variations / cuts &amp; selling prices</h2>
+              <p className="mt-1 text-xs text-[var(--color-text-muted)]">Sale unit, quantity rules and current price belong to each variation. Prices are stored in NGN kobo.</p>
             </div>
             {!product.variations || product.variations.length === 0 ? (
               <p className="px-5 py-6 text-sm text-[var(--color-text-muted)]">No variations defined yet.</p>
@@ -81,6 +123,7 @@ export default function AdminProductDetail({ product, audits, canManageCatalog, 
                     <TableHeaderCell>Minimum</TableHeaderCell>
                     <TableHeaderCell>Maximum</TableHeaderCell>
                     <TableHeaderCell>Step</TableHeaderCell>
+                    <TableHeaderCell>Current price</TableHeaderCell>
                     <TableHeaderCell>Status</TableHeaderCell>
                   </TableRow>
                 </TableHead>
@@ -92,7 +135,52 @@ export default function AdminProductDetail({ product, audits, canManageCatalog, 
                       <TableCell>{variation.min_quantity}</TableCell>
                       <TableCell>{variation.max_quantity ?? '—'}</TableCell>
                       <TableCell>{variation.step_quantity}</TableCell>
+                      <TableCell>
+                        {variation.price ? (
+                          <div>
+                            <p className="font-semibold text-[var(--color-text-price)]">{variation.price.formatted}</p>
+                            <p className="text-[11px] text-[var(--color-text-muted)]">per {variation.sale_unit} · {variation.price.price_kobo} kobo</p>
+                          </div>
+                        ) : (
+                          <span className="text-[var(--color-text-muted)]">Not set</span>
+                        )}
+                        {canManagePricing && <div className="mt-2"><VariationPriceEditor variation={variation} /></div>}
+                      </TableCell>
                       <TableCell><Badge tone={variation.is_active ? 'success' : 'neutral'}>{variation.is_active ? 'Active' : 'Inactive'}</Badge></TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+            {!canManagePricing && <p className="border-t border-[var(--color-border)] px-5 py-3 text-xs text-[var(--color-text-muted)]">Your staff role does not include the pricing.manage permission; price editing is read-only.</p>}
+          </Card>
+
+          <Card padding="none">
+            <div className="border-b border-[var(--color-border)] px-5 py-4">
+              <h2 className="text-base font-semibold text-[var(--color-text-primary)]">Price history</h2>
+              <p className="mt-1 text-xs text-[var(--color-text-muted)]">Previous value, new value, acting staff and effective timestamp for every price change.</p>
+            </div>
+            {priceHistories.length === 0 ? (
+              <p className="px-5 py-6 text-sm text-[var(--color-text-muted)]">No price changes recorded yet.</p>
+            ) : (
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell>Variation</TableHeaderCell>
+                    <TableHeaderCell>Previous</TableHeaderCell>
+                    <TableHeaderCell>New</TableHeaderCell>
+                    <TableHeaderCell>Actor</TableHeaderCell>
+                    <TableHeaderCell>Effective at</TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {priceHistories.map((history) => (
+                    <TableRow key={history.id}>
+                      <TableCell className="font-medium">{history.variation_name ?? `Variation #${history.variation_id}`}</TableCell>
+                      <TableCell>{history.previous_price_formatted ?? '—'}</TableCell>
+                      <TableCell className="font-semibold text-[var(--color-text-price)]">{history.new_price_formatted}</TableCell>
+                      <TableCell>{history.actor ?? 'System'}</TableCell>
+                      <TableCell>{history.effective_at ?? '—'}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

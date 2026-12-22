@@ -14,7 +14,7 @@ class ListAdminProducts
     public function handle(?string $search = null, ?string $status = null, int $perPage = 20): LengthAwarePaginator
     {
         $query = Product::query()
-            ->with(['category', 'variations'])
+            ->with(['category', 'variations.price'])
             ->withCount('variations')
             ->orderByDesc('updated_at')
             ->orderByDesc('id');

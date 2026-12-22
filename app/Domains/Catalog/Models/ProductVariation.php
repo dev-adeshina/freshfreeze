@@ -3,10 +3,12 @@
 namespace App\Domains\Catalog\Models;
 
 use App\Domains\Catalog\Enums\ProductSaleUnit;
+use App\Domains\Pricing\Models\ProductPrice;
 use Database\Factories\ProductVariationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -22,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property int $sort_order
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property-read ProductPrice|null $price
  */
 class ProductVariation extends Model
 {
@@ -67,5 +70,13 @@ class ProductVariation extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    /**
+     * @return HasOne<ProductPrice, $this>
+     */
+    public function price(): HasOne
+    {
+        return $this->hasOne(ProductPrice::class, 'product_variation_id');
     }
 }

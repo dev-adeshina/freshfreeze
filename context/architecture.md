@@ -220,6 +220,14 @@ The following remain to be defined:
 
 These must be documented in the main repository before the relevant implementation is finalized.
 
+### 3.6 Pricing contract (Unit 009)
+
+- **Money convention (resolved):** integer NGN kobo (`unsignedBigInteger`) is the authoritative money representation for pricing; no floating-point money values. Conversion/formatting is centralized in `App\Domains\Pricing\Support\KoboMoney` (naira input with <=2 decimals -> kobo).
+- **Current price records:** one `product_prices` row per `product_variation` (`product_variation_id` unique) with `price_kobo`, `effective_at`, `updated_by`. Pricing is variation-specific (supports independent kg/piece/pack prices).
+- **Price history:** every manual change appends immutable `product_price_histories` (previous/new kobo, actor, effective timestamp).
+- **Authorization:** only active staff with `pricing.manage` may change prices (`PUT /admin/variations/{variation}/price`).
+- **Cart/order snapshot rule:** `QuoteVariationPrice`/`PriceQuote` capture immutable price snapshots for calculations; future order line items must persist quoted unit/line totals and must never be recomputed from current catalogue prices.
+
 ### 3.4 Implemented customer profile and address endpoints (Unit 007)
 
 All endpoints below require a Sanctum personal access token with the `customer:access` ability and an active customer account (`auth:sanctum`, `account.type:customer`, `abilities:customer:access`). Responses use flat JSON with `snake_case` keys, ISO 8601 timestamps and `{message, errors}` on errors; writes include a `message` and the affected resource.

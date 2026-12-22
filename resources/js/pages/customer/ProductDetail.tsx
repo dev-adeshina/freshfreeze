@@ -162,11 +162,14 @@ function LiveProductDetail({ product }: LiveProductDetailProps) {
                         {variation.max_quantity ? ` · Maximum ${variation.max_quantity} ${variation.sale_unit}` : ''}
                         {' '}· Step {variation.step_quantity} {variation.sale_unit}
                       </p>
+                      <p className="mt-2 text-base font-bold text-[var(--color-text-price)]">
+                        {variation.price ? `${variation.price.formatted} / ${variation.sale_unit}` : 'Price not set'}
+                      </p>
                     </div>
                   ))}
                 </div>
               )}
-              <p className="mt-4 text-xs text-[var(--color-text-muted)]">Pricing and live stock availability are not part of the catalogue preview.</p>
+              <p className="mt-4 text-xs text-[var(--color-text-muted)]">Prices are set by administrators; live stock availability is not part of the catalogue preview.</p>
             </div>
           </div>
         </div>

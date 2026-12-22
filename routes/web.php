@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\Catalog\ProductCategoryController as AdminProductCategoryController;
 use App\Http\Controllers\Admin\Catalog\ProductController as AdminProductController;
+use App\Http\Controllers\Admin\Pricing\VariationPriceController as AdminVariationPriceController;
 use App\Http\Controllers\Admin\StaffRoleController;
 use App\Http\Controllers\Auth\CustomerAuthController;
 use App\Http\Controllers\Auth\StaffAuthController;
@@ -123,6 +124,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
                 ->middleware('permission:catalog.manage')
                 ->name('update');
         });
+        Route::put('/variations/{variation}/price', [AdminVariationPriceController::class, 'update'])
+            ->whereNumber('variation')
+            ->middleware('permission:pricing.manage')
+            ->name('variations.price.update');
         Route::inertia('/inventory', 'admin/Inventory')->name('inventory');
         Route::inertia('/orders', 'admin/Orders')->name('orders');
         Route::inertia('/fulfilment', 'admin/Fulfilment')->name('fulfilment');

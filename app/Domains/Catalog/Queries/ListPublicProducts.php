@@ -18,6 +18,7 @@ class ListPublicProducts
             ->with([
                 'category',
                 'variations' => fn (Relation $variations) => $variations
+                    ->with('price')
                     ->where('is_active', true)
                     ->orderBy('sort_order')
                     ->orderBy('id'),

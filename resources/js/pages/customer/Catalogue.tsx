@@ -179,6 +179,9 @@ function LiveCatalogue({ products, categories, filters }: LiveCatalogueProps) {
                       ))}
                     </div>
                   )}
+                  <p className="mt-3 text-sm font-bold text-[var(--color-text-price)]">
+                    {product.lowest_price ? `${product.lowest_price.formatted} / unit` : 'Price not set'}
+                  </p>
                   <Link
                     href={catalogActions.show.url(product.slug)}
                     className="mt-4 inline-flex w-full items-center justify-center rounded-[10px] bg-[var(--color-brand-600)] px-4 py-2.5 text-sm font-semibold text-white shadow-[var(--shadow-brand)] hover:bg-[var(--color-brand-700)]"
