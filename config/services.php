@@ -43,6 +43,8 @@ return [
         'otp_template_language' => env('WHATSAPP_OTP_TEMPLATE_LANGUAGE', 'en_US'),
         'otp_template_has_url_button' => (bool) env('WHATSAPP_OTP_TEMPLATE_HAS_URL_BUTTON', true),
         'log_audit_notification' => (bool) env('WHATSAPP_LOG_AUDIT_NOTIFICATION', true),
+        // auto: use fixed dev OTP in local when configured; live: force Meta delivery; fixed: force local fixed OTP (deferred live delivery).
+        'otp_mode' => env('WHATSAPP_OTP_MODE', 'auto'),
         'dev_otp' => env('WHATSAPP_DEV_OTP', '123456'),
     ],
 

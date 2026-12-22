@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Auth\CustomerAuthController;
+use App\Http\Controllers\Api\V1\Customer\CustomerAddressController;
+use App\Http\Controllers\Api\V1\Customer\CustomerProfileController;
 use App\Http\Controllers\Api\V1\HealthController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,4 +23,26 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::post('/customer/logout', [CustomerAuthController::class, 'logout'])->name('customer.logout');
         });
     });
+
+    Route::prefix('customer')->name('customer.')
+        ->middleware(['auth:sanctum', 'account.type:customer', 'abilities:customer:access'])
+        ->group(function (): void {
+            Route::get('/profile', [CustomerProfileController::class, 'show'])->name('profile.show');
+            Route::put('/profile', [CustomerProfileController::class, 'update'])->name('profile.update');
+
+            Route::get('/addresses', [CustomerAddressController::class, 'index'])->name('addresses.index');
+            Route::post('/addresses', [CustomerAddressController::class, 'store'])->name('addresses.store');
+            Route::get('/addresses/{address}', [CustomerAddressController::class, 'show'])
+                ->whereNumber('address')
+                ->name('addresses.show');
+            Route::put('/addresses/{address}', [CustomerAddressController::class, 'update'])
+                ->whereNumber('address')
+                ->name('addresses.update');
+            Route::delete('/addresses/{address}', [CustomerAddressController::class, 'destroy'])
+                ->whereNumber('address')
+                ->name('addresses.destroy');
+            Route::post('/addresses/{address}/default', [CustomerAddressController::class, 'setDefault'])
+                ->whereNumber('address')
+                ->name('addresses.default');
+        });
 });

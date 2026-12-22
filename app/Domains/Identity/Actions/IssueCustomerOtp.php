@@ -84,18 +84,34 @@ class IssueCustomerOtp
     }
 
     /**
-     * A fixed OTP is available only in local development so sign-in works
-     * without a live WhatsApp provider. Setting WHATSAPP_DEV_OTP to an empty
-     * value in local re-enables normal provider delivery.
+     * Deferred WhatsApp delivery mode.
+     *
+     * - auto: use the fixed dev OTP in local when configured (legacy default).
+     * - fixed: force the local fixed OTP (deferred live WhatsApp delivery) in
+     *   local/test, so sign-in works while the WhatsApp Business API is pending.
+     * - live: always use the real WhatsApp provider.
+     *
+     * Fixed OTP is hard-disabled outside local/test environments.
      */
     private function developmentOtp(): ?string
     {
-        if (! app()->environment('local')) {
+        $mode = config('services.whatsapp.otp_mode', 'auto');
+
+        if ($mode === 'live') {
             return null;
         }
 
         $code = config('services.whatsapp.dev_otp');
+        $isValid = is_string($code) && preg_match('/^\d{6}$/', $code) === 1;
 
-        return is_string($code) && preg_match('/^\d{6}$/', $code) === 1 ? $code : null;
+        if (! $isValid) {
+            return null;
+        }
+
+        if ($mode === 'fixed') {
+            return app()->environment(['local', 'testing']) ? $code : null;
+        }
+
+        return app()->environment('local') ? $code : null;
     }
 }

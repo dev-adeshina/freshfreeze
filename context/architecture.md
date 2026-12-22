@@ -220,6 +220,23 @@ The following remain to be defined:
 
 These must be documented in the main repository before the relevant implementation is finalized.
 
+### 3.4 Implemented customer profile and address endpoints (Unit 007)
+
+All endpoints below require a Sanctum personal access token with the `customer:access` ability and an active customer account (`auth:sanctum`, `account.type:customer`, `abilities:customer:access`). Responses use flat JSON with `snake_case` keys, ISO 8601 timestamps and `{message, errors}` on errors; writes include a `message` and the affected resource.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/customer/profile` | View own profile and saved addresses |
+| `PUT` | `/api/v1/customer/profile` | Update own name and optional email |
+| `GET` | `/api/v1/customer/addresses` | List own saved addresses (default first) |
+| `POST` | `/api/v1/customer/addresses` | Create an address |
+| `GET` | `/api/v1/customer/addresses/{address}` | View one own address |
+| `PUT` | `/api/v1/customer/addresses/{address}` | Replace one own address |
+| `DELETE` | `/api/v1/customer/addresses/{address}` | Delete one own address |
+| `POST` | `/api/v1/customer/addresses/{address}/default` | Select own default address |
+
+The customer web interface at `/account` and `/profile` uses the same domain actions through session-authenticated routes under `/customer/` and Wayfinder-generated route helpers.
+
 ---
 
 ## 4. Technology Stack
@@ -516,7 +533,7 @@ Customers and administrators/staff use separate authentication entry points and 
 
 Approved mechanisms:
 
-- Customers sign in with a phone number and a six-digit OTP delivered through the Meta WhatsApp Cloud API integration (`app/Services/WhatsApp/WhatsAppCloudApiClient.php` and `app/Notifications/Channels/WhatsAppOtpChannel.php`). The code is stored only as a hash and is never written to logs or notification payloads; provider failures produce safe user-facing errors and secret-free audit records. In `APP_ENV=local`, a configurable fixed development OTP (`WHATSAPP_DEV_OTP`, default `123456`) skips WhatsApp delivery so local sign-in works without live Meta credentials; it is disabled outside `local`.
+- Customers sign in with a phone number and a six-digit OTP delivered through the Meta WhatsApp Cloud API integration (`app/Services/WhatsApp/WhatsAppCloudApiClient.php` and `app/Notifications/Channels/WhatsAppOtpChannel.php`). The code is stored only as a hash and is never written to logs or notification payloads; provider failures produce safe user-facing errors and secret-free audit records. Live WhatsApp delivery can be deferred via `WHATSAPP_OTP_MODE` (`auto`, `fixed`, `live`): `fixed` uses a configured local/test-only OTP (`WHATSAPP_DEV_OTP`, default `123456`) and skips WhatsApp so sign-in works while the WhatsApp Business API is pending; fixed mode is hard-disabled outside `local`/`testing`.
 - Staff sign in with email and password through a separate `/admin/login` flow.
 - API clients authenticate with Laravel Sanctum personal access tokens; logout revokes the current token.
 - Staff two-factor authentication is not mandatory in the current unit.
@@ -574,6 +591,10 @@ One person may perform several of these functions.
 Customer-facing endpoints must enforce record ownership on the server.
 
 - Customers may view and manage their own profiles and saved addresses.
+- Approved profile collection: full name is required, email is optional, and the OTP-verified phone is read-only identity. Changing the email clears `email_verified_at`; no separate email verification flow is part of this unit.
+- Saved addresses store structured fields (`label`, `street`, `city`, `state`, `delivery_zone`, optional `landmark` and `notes`, `is_default`) validated against the approved Ibadan delivery zones.
+- Each customer has at most one default address. The first address becomes default; selecting another default clears the previous one; deleting the default promotes the most recently updated remaining address; unsetting default on the current default without assigning another is rejected.
+- Checkout resolves the default address from the authenticated customer via the Customer domain query rather than trusting client-submitted ownership IDs.
 - Customers may view their own carts and orders only.
 - Customers may request cancellation only for their own order and only before dispatch.
 - Customers cannot set their own payment status, order status, discount amount, stock quantity or fulfilment measurement.

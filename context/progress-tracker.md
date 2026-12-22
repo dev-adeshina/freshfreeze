@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 006 complete: identity and access management implemented and verified.
+- Unit 007 complete: customer profile and saved delivery address management implemented and verified.
 
 ## Completed
 
@@ -49,8 +49,16 @@ Update this file after every meaningful implementation change.
   - Audit: `authentication_audits` records sign-in, sign-out, OTP, password-reset and role-change events with identifier/IP/user-agent; OTP codes are stored hashed, capped at five failed attempts, and no secret is written to notifications, logs or audit metadata. OTP and login rate-limit keys are normalized to prevent format-based bypass.
   - API errors: consistent `{message, errors}` JSON with 401 for unauthenticated and 403 for unauthorized requests.
   - New dependencies: `laravel/sanctum` (required for the approved API token mechanism).
-  - Known follow-up (not a Unit 006 blocker): a WhatsApp delivery provider must be selected and wired before real customers can receive OTP codes. The `database` notification channel is a provider-agnostic, testable stand-in and deliberately omits the code.
+  - Known follow-up (not a Unit 006 blocker): WhatsApp delivery is now wired to Meta WhatsApp Cloud API; see Session Notes for the remaining Meta template approval and live delivery check.
   - Checks: `php artisan test --compact` (pass, 51 tests / 325 assertions), `npm run types:check` (pass), `npm run build` (pass), `vendor/bin/pint --dirty --format agent` (pass).
+
+- Unit 007 — Customer Management (COMPLETE, 2026-12-22)
+  - Approved decisions: full name required, email optional (changing email clears `email_verified_at`), OTP-verified phone is read-only; delivery addresses are structured (`label`, `street`, `city`, `state`, `delivery_zone`, optional `landmark`/`notes`, `is_default`) validated against approved Ibadan zones.
+  - New `customer_addresses` migration/model/factory plus Customer domain actions (`UpdateCustomerProfile`, `CreateCustomerAddress`, `UpdateCustomerAddress`, `SetDefaultCustomerAddress`, `DeleteCustomerAddress`), `ResolveCustomerAddressForCheckout` query, shared `AddressValidation`/`AddressAttributes`/`DeliveryZones`, and `AddressNotOwnedException` (404).
+  - Single default address per customer enforced in DB transactions: first address becomes default, selecting another clears the previous default, deleting the default promotes the most recently updated remaining address, unsetting default without a replacement is rejected.
+  - Versioned API `/api/v1/customer/profile` and `/api/v1/customer/addresses*` (GET/POST/PUT/DELETE/default) protected by `auth:sanctum`, `account.type:customer`, `abilities:customer:access`; flat `snake_case` JSON with ISO 8601 timestamps and `{message, errors}` on errors.
+  - Authenticated `/account` and `/profile` now load live profile/addresses and manage them via session-authenticated `/customer/*` routes sharing the same domain actions; guest mock prototype view is preserved.
+  - Evidence: `php artisan test --compact` (pass, 70 tests / 486 assertions, including new `tests/Feature/Customer/CustomerManagementTest.php` covering ownership/404, validation, CRUD, default-address transitions and checkout resolution), `vendor/bin/pint --dirty --format agent` (pass), `npm run types:check` (pass), `npm run build` (pass), migration rollback/re-apply smoke check on a fresh SQLite database.
 
 ## In Progress
 
@@ -58,7 +66,7 @@ Update this file after every meaningful implementation change.
 
 ## Next Up
 
-- Unit 007 per the revised plan.
+- Unit 008 per the revised plan.
 
 ## Open Questions
 
@@ -83,5 +91,6 @@ Update this file after every meaningful implementation change.
 - Admin prototype routes remain available under `/prototype/admin/*`; the mobile preview remains at `/mobile`.
 - Live MySQL credentials/socket auth were not available in this environment for a direct clean MySQL migration run; clean migration was verified on a fresh SQLite file as a compatibility smoke check and MySQL config remains documented.
 - Meta WhatsApp Cloud API OTP delivery was wired after Unit 006 (`WhatsAppCloudApiClient`, `WhatsAppOtpChannel`, `services.whatsapp` config). Delivery failures now throw `WhatsAppDeliveryException`, delete the unused OTP, log/audit safe context only, and render friendly web errors / API 503 instead of a 500. The configured Meta token was diagnosed as expired (Graph 401, OAuthException 190/463); a valid Meta System User token is still required for real WhatsApp delivery.
-- Local development only: fixed sign-in OTP `123456` (`WHATSAPP_DEV_OTP`, `services.whatsapp.dev_otp`) is stored hashed like any OTP, skips WhatsApp delivery, and is audited with `mode=development_fixed_otp`. Hard-disabled outside `APP_ENV=local`; setting `WHATSAPP_DEV_OTP` blank in local restores provider delivery. Checks: `php artisan test --compact` (57 passed, 355 assertions), `vendor/bin/pint --dirty --format agent` (pass).
-- Resume by confirming next requested unit/spec before starting. Unit 007 is next per the revised plan.
+- WhatsApp OTP live delivery is now deferrable by mode (`WHATSAPP_OTP_MODE=auto|fixed|live`). `fixed` uses the configured dev OTP (`WHATSAPP_DEV_OTP`, default `123456`) in local/test only (hashed, skips WhatsApp, audited as `development_fixed_otp`); `live` forces Meta delivery. This keeps local login working while WhatsApp Business approval is pending (see `context/revisits-note/visit-002.md`).
+- Resolved `context/issues/issues-002.md`: pending Unit 007 migration `2026_12_22_092000_create_customer_addresses_table` was applied to the local MySQL database (`php artisan migrate --force`), fixing the `/account` 500 (`customer_addresses` missing).
+- Resume by confirming next requested unit/spec before starting. Unit 008 is next per the revised plan.

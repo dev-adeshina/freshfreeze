@@ -5,6 +5,9 @@ use App\Http\Controllers\Auth\CustomerAuthController;
 use App\Http\Controllers\Auth\StaffAuthController;
 use App\Http\Controllers\Auth\StaffNewPasswordController;
 use App\Http\Controllers\Auth\StaffPasswordResetLinkController;
+use App\Http\Controllers\Customer\CustomerAddressController as CustomerWebAddressController;
+use App\Http\Controllers\Customer\CustomerProfileController as CustomerWebProfileController;
+use App\Http\Controllers\Customer\CustomerProfilePageController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -24,8 +27,8 @@ Route::get('/products/{id}', fn (string $id) => inertia('customer/ProductDetail'
 Route::inertia('/cart', 'customer/Cart')->name('cart');
 Route::inertia('/checkout', 'customer/Checkout')->name('checkout');
 Route::inertia('/order-confirmation', 'customer/OrderConfirmation')->name('confirmation');
-Route::inertia('/account', 'customer/Profile')->name('account');
-Route::inertia('/profile', 'customer/Profile')->name('profile');
+Route::get('/account', [CustomerProfilePageController::class, 'show'])->name('account');
+Route::get('/profile', [CustomerProfilePageController::class, 'show'])->name('profile');
 Route::inertia('/orders', 'customer/Orders')->name('orders');
 Route::inertia('/track-order', 'customer/TrackOrder')->name('track-order');
 
@@ -37,7 +40,21 @@ Route::prefix('customer')->name('customer.')->group(function (): void {
         Route::post('/login/verify', [CustomerAuthController::class, 'verify'])->middleware('throttle:customer-otp-verify')->name('login.verify.store');
     });
 
-    Route::post('/logout', [CustomerAuthController::class, 'destroy'])->middleware('auth:web')->name('logout');
+    Route::middleware(['auth:web', 'account.type:customer'])->group(function (): void {
+        Route::post('/logout', [CustomerAuthController::class, 'destroy'])->name('logout');
+        Route::put('/profile', [CustomerWebProfileController::class, 'update'])->name('profile.update');
+
+        Route::post('/addresses', [CustomerWebAddressController::class, 'store'])->name('addresses.store');
+        Route::put('/addresses/{address}', [CustomerWebAddressController::class, 'update'])
+            ->whereNumber('address')
+            ->name('addresses.update');
+        Route::delete('/addresses/{address}', [CustomerWebAddressController::class, 'destroy'])
+            ->whereNumber('address')
+            ->name('addresses.destroy');
+        Route::post('/addresses/{address}/default', [CustomerWebAddressController::class, 'setDefault'])
+            ->whereNumber('address')
+            ->name('addresses.default');
+    });
 });
 
 /*

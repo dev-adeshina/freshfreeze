@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 
 test('customer can request and verify otp to receive an api token', function () {
+    config()->set('services.whatsapp.otp_mode', 'auto');
     Notification::fake();
 
     $response = $this->postJson('/api/v1/auth/customer/otp/request', [
@@ -114,6 +115,7 @@ test('otp code is rejected after the maximum number of failed attempts', functio
 });
 
 test('otp notification payload does not contain the verification code', function () {
+    config()->set('services.whatsapp.otp_mode', 'auto');
     config()->set('services.whatsapp.access_token', 'test-token');
     config()->set('services.whatsapp.phone_number_id', '123456789');
     config()->set('services.whatsapp.otp_template', 'otp_auth');
@@ -179,6 +181,7 @@ test('staff cannot use customer api context and unauthenticated api receives 401
 });
 
 test('api otp request returns 503 and records failure when whatsapp delivery fails', function () {
+    config()->set('services.whatsapp.otp_mode', 'auto');
     config()->set('services.whatsapp.access_token', 'test-token');
     config()->set('services.whatsapp.phone_number_id', '123456789');
     config()->set('services.whatsapp.otp_template', 'otp_auth');
@@ -219,6 +222,7 @@ test('api otp request returns 503 and records failure when whatsapp delivery fai
 });
 
 test('web otp request returns friendly error when whatsapp delivery fails', function () {
+    config()->set('services.whatsapp.otp_mode', 'auto');
     config()->set('services.whatsapp.access_token', 'test-token');
     config()->set('services.whatsapp.phone_number_id', '123456789');
     config()->set('services.whatsapp.otp_template', 'otp_auth');
@@ -331,4 +335,71 @@ test('blank dev otp restores whatsapp delivery in local', function () {
 
     $otp = CustomerOtpCode::query()->where('phone', '+2348012345678')->firstOrFail();
     expect(Hash::check('123456', $otp->code_hash))->toBeFalse();
+});
+
+test('fixed otp mode defers live whatsapp delivery in local', function () {
+    $this->app['env'] = 'local';
+    config()->set('services.whatsapp.otp_mode', 'fixed');
+    config()->set('services.whatsapp.dev_otp', '123456');
+    config()->set('services.whatsapp.access_token', 'test-token');
+    config()->set('services.whatsapp.phone_number_id', '123456789');
+    Http::preventStrayRequests();
+
+    $this->postJson('/api/v1/auth/customer/otp/request', [
+        'phone' => '08012345678',
+    ])->assertOk();
+
+    $otp = CustomerOtpCode::query()->where('phone', '+2348012345678')->firstOrFail();
+    expect(Hash::check('123456', $otp->code_hash))->toBeTrue();
+    $this->assertDatabaseHas('authentication_audits', [
+        'event' => 'customer.otp.requested',
+        'identifier' => '+2348012345678',
+        'metadata' => json_encode(['mode' => 'development_fixed_otp']),
+    ]);
+});
+
+test('fixed otp mode is disabled outside local and testing environments', function () {
+    $this->app['env'] = 'production';
+    config()->set('services.whatsapp.otp_mode', 'fixed');
+    config()->set('services.whatsapp.dev_otp', '123456');
+    config()->set('services.whatsapp.access_token', 'test-token');
+    config()->set('services.whatsapp.phone_number_id', '123456789');
+    config()->set('services.whatsapp.log_audit_notification', false);
+
+    Http::fake([
+        'graph.facebook.com/*' => Http::response([
+            'error' => ['message' => 'Authentication Error', 'code' => 190],
+        ], 401),
+    ]);
+
+    $this->postJson('/api/v1/auth/customer/otp/request', [
+        'phone' => '08012345678',
+    ])->assertStatus(503);
+
+    $this->assertDatabaseCount('customer_otp_codes', 0);
+    $this->assertDatabaseHas('authentication_audits', [
+        'event' => 'customer.otp.send_failed',
+        'identifier' => '+2348012345678',
+    ]);
+});
+
+test('live otp mode forces whatsapp delivery even when a dev otp is configured', function () {
+    $this->app['env'] = 'local';
+    config()->set('services.whatsapp.otp_mode', 'live');
+    config()->set('services.whatsapp.dev_otp', '123456');
+    config()->set('services.whatsapp.access_token', 'test-token');
+    config()->set('services.whatsapp.phone_number_id', '123456789');
+    config()->set('services.whatsapp.log_audit_notification', false);
+
+    Http::fake([
+        'graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.test']]], 200),
+    ]);
+
+    $this->postJson('/api/v1/auth/customer/otp/request', [
+        'phone' => '08012345678',
+    ])->assertOk();
+
+    $otp = CustomerOtpCode::query()->where('phone', '+2348012345678')->firstOrFail();
+    expect(Hash::check('123456', $otp->code_hash))->toBeFalse();
+    Http::assertSentCount(1);
 });

@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-22
 - **Follows:** `context/revisits-note/visit-001.md` and `context/issues/issues-001.md`
-- **Status:** Meta access token is valid (`Graph 200`, `whatsapp_business_messaging` granted) and the original 500 "Authentication Error" is fixed. Local login uses `WHATSAPP_DEV_OTP=123456`. Live OTP delivery is still blocked by the missing approved template and the absence of a Meta-registered test number.
+- **Status:** Meta access token is valid (`Graph 200`, `whatsapp_business_messaging` granted) and the original 500 "Authentication Error" is fixed. Live WhatsApp OTP is **deferred** in development via `WHATSAPP_OTP_MODE=fixed` with `WHATSAPP_DEV_OTP=123456` (hashed, local/test only). Live OTP delivery remains blocked until the approved template exists and a Meta-registered test number is available.
 
 ## Blocking items (required to finish live OTP delivery)
 
@@ -18,10 +18,11 @@
 
 - [ ] **2. Run one live end-to-end OTP check with a Meta-registered test phone number.**
   - Obtain a phone number registered as a test recipient in Meta Business Manager (or an authorized test number).
-  - Set `WHATSAPP_DEV_OTP=` (blank) in local `.env` to disable the local fixed OTP, then run `php artisan config:clear`.
+  - Switch local `.env` to live delivery: set `WHATSAPP_OTP_MODE=live` (or `auto` with `WHATSAPP_DEV_OTP=` blank), then run `php artisan config:clear`.
   - Request an OTP via `/customer/login` and via `POST /api/v1/auth/customer/otp/request` with that number.
   - Confirm the WhatsApp message is received with the 6-digit code, verify the code completes sign-in on both web and API, and confirm `authentication_audits` records `customer.otp.requested` and `customer.otp.verified` with no code or token in logs/audit fields.
   - If Meta returns a template/parameter error, adjust the template components or `WHATSAPP_OTP_TEMPLATE_HAS_URL_BUTTON` to match the approved template.
+  - After the check, restore the deferred mode (`WHATSAPP_OTP_MODE=fixed`, `WHATSAPP_DEV_OTP=123456`) unless live WhatsApp delivery is ready for normal use.
 
 ## Remaining follow-up decisions (from visit-001)
 
