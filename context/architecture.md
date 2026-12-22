@@ -237,6 +237,22 @@ All endpoints below require a Sanctum personal access token with the `customer:a
 
 The customer web interface at `/account` and `/profile` uses the same domain actions through session-authenticated routes under `/customer/` and Wayfinder-generated route helpers.
 
+### 3.5 Implemented catalogue endpoints and admin flows (Unit 008)
+
+Public read endpoints (no authentication required) use flat `snake_case` JSON with ISO 8601 timestamps and `{message, errors}` on errors:
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/categories` | List active categories with `published_products_count` |
+| `GET` | `/api/v1/products` | Paginated published products in active categories; `category`, `q` and `per_page` (1–50, default 12) filters |
+| `GET` | `/api/v1/products/{product}` | One published product by numeric ID or slug; active variations only; 404 when absent or unpublished |
+
+Staff catalogue mutations under `/admin/products*` and `/admin/categories*` require an active staff session (`auth:staff`, `account.type:staff`) plus the `catalog.manage` permission on write routes (`store`, `update`, `publish`, `unpublish`, category `store`/`update`). Staff without the permission can view read-only admin pages. Public filtering excludes unpublished products, inactive categories and inactive variations.
+
+Storage condition (`frozen` or `chilled`) describes handling only; the catalogue has no freshness, slaughter-date or verified-temperature fields or claims. Product media is referenced by `image_disk` plus storage key (`image_path`) or an external HTTP(S) URL; `image_url` is resolved through Laravel's filesystem abstraction, and no binary image data is stored in MySQL. Catalogue mutations are audited in `catalog_audits` with the acting staff member and metadata.
+
+**Unresolved Unit 008 §7 decisions (implemented as documented assumptions, not approved decisions):** exact final product attribute set (name, description, storage condition, sort order, publication and pre-order eligibility flags), final storage-condition choices (`frozen`/`chilled`), and whether product-level pre-order eligibility is required. Sale units (`kg`, `piece`, `pack`) and 2-decimal variation quantities (`min_quantity`, `max_quantity`, `step_quantity`) are likewise provisional until confirmed. Live stock balances and pricing history remain out of scope.
+
 ---
 
 ## 4. Technology Stack
@@ -617,6 +633,7 @@ Examples include:
 - Price changes.
 - Rider assignments.
 - Permission changes.
+- Catalogue mutations (`catalog.manage`): creating/updating/publishing/unpublishing products and maintaining categories, with `catalog_audits` recording the acting staff member.
 
 ### 8.5 Riders
 

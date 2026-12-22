@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 007 complete: customer profile and saved delivery address management implemented and verified.
+- Unit 008 implemented and verified: product catalogue management with categories, variations/cuts, storage-condition separation, admin CRUD/publication and public read APIs.
 
 ## Completed
 
@@ -60,18 +60,26 @@ Update this file after every meaningful implementation change.
   - Authenticated `/account` and `/profile` now load live profile/addresses and manage them via session-authenticated `/customer/*` routes sharing the same domain actions; guest mock prototype view is preserved.
   - Evidence: `php artisan test --compact` (pass, 70 tests / 486 assertions, including new `tests/Feature/Customer/CustomerManagementTest.php` covering ownership/404, validation, CRUD, default-address transitions and checkout resolution), `vendor/bin/pint --dirty --format agent` (pass), `npm run types:check` (pass), `npm run build` (pass), migration rollback/re-apply smoke check on a fresh SQLite database.
 
+- Unit 008 — Product Catalogue Management (COMPLETE, 2026-12-22, assumptions documented)
+  - Implemented `product_categories`, `products`, `product_variations` and `catalog_audits` tables (`2026_12_22_122942_create_catalog_tables`), Catalog domain enums/support/actions/queries/models/factories, API resources, admin/customer controllers and Inertia React pages (`admin/Products`, `admin/ProductForm`, `admin/ProductDetail`, `admin/Categories`, `admin/CategoryForm`, live `customer/Catalogue` and `customer/ProductDetail` with prototype preview when no products are published).
+  - Staff with `catalog.manage` can create/update/publish/unpublish products and maintain categories; all catalogue mutations are audited. Public web and `/api/v1/categories`, `/api/v1/products`, `/api/v1/products/{product}` expose only published products in active categories with active variations.
+  - Variations belong to their product and expose `sale_unit` (`kg`, `piece`, `pack`) plus 2-decimal `min_quantity`/`max_quantity`/`step_quantity` rules. Storage condition (`frozen`/`chilled`) is handling-only and separate from freshness/quality claims; media is stored as `image_disk` plus storage key or HTTP(S) URL, never binary database fields.
+  - Evidence: `php artisan test --compact` (pass, 98 tests / 716 assertions, including new `tests/Feature/Catalog/CatalogManagementTest.php`), `vendor/bin/pint --dirty --format agent` (pass), `npm run types:check` (pass), `npm run build` (pass), `php artisan migrate --force` on local MySQL (pass), migration rollback/re-apply smoke check on a fresh SQLite database (pass).
+  - Unit 008 §7 decisions remain unconfirmed; current choices (product attributes, `frozen`/`chilled`, product-level pre-order eligibility, sale units and quantity precision) are recorded as assumptions in `context/architecture.md` §3.5.
+
 ## In Progress
 
 - None.
 
 ## Next Up
 
-- Unit 008 per the revised plan.
+- Unit 009 per the revised plan, after confirming Unit 008 §7 assumptions if the product schema needs adjustment.
 
 ## Open Questions
 
 - Which legal copy is placeholder vs final, and who approves final legal wording? (from Unit 001)
 - Confirm whether customer web, admin, and mobile prototypes should remain in one workspace or split into separate visual canvases. (current assumption: one workspace)
+- Unit 008 §7: confirm exact product attributes, storage-condition choices and whether product-level pre-order eligibility is needed. Current implementation assumes `frozen`/`chilled`, `kg`/`piece`/`pack`, 2-decimal quantities and product-level `is_pre_order_eligible` (see `context/architecture.md` §3.5).
 
 ## Architecture Decisions
 
@@ -94,4 +102,5 @@ Update this file after every meaningful implementation change.
 - WhatsApp OTP live delivery is now deferrable by mode (`WHATSAPP_OTP_MODE=auto|fixed|live`). `fixed` uses the configured dev OTP (`WHATSAPP_DEV_OTP`, default `123456`) in local/test only (hashed, skips WhatsApp, audited as `development_fixed_otp`); `live` forces Meta delivery. This keeps local login working while WhatsApp Business approval is pending (see `context/revisits-note/visit-002.md`).
 - Resolved `context/issues/issues-002.md`: pending Unit 007 migration `2026_12_22_092000_create_customer_addresses_table` was applied to the local MySQL database (`php artisan migrate --force`), fixing the `/account` 500 (`customer_addresses` missing).
 - Added a local-only default admin login (`ADMIN_DEV_EMAIL` / `ADMIN_DEV_PASSWORD`, defaults `admin@freshfreeze.test` / `password`) via `ResolveDevelopmentAdmin` and `StaffLoginRequest`; auto-provisions an active staff account with a hashed password on first use, is displayed on `/admin/login` only in `local`, and is hard-disabled outside `local`. Verified end-to-end against local MySQL and audited as `mode=development_default_admin`.
-- Resume by confirming next requested unit/spec before starting. Unit 008 is next per the revised plan.
+- Local-only default admin login (`ResolveDevelopmentAdmin`) now grants the `development-administrator` role with `catalog.manage` so Unit 008 admin flows can be exercised locally; it remains hard-disabled outside `local`/`testing`.
+- Resume by confirming next requested unit/spec before starting. Unit 009 is next per the revised plan; Unit 008 §7 assumptions should be confirmed before any schema adjustment.

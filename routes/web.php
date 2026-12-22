@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\Admin\Catalog\ProductCategoryController as AdminProductCategoryController;
+use App\Http\Controllers\Admin\Catalog\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\StaffRoleController;
 use App\Http\Controllers\Auth\CustomerAuthController;
 use App\Http\Controllers\Auth\StaffAuthController;
 use App\Http\Controllers\Auth\StaffNewPasswordController;
 use App\Http\Controllers\Auth\StaffPasswordResetLinkController;
+use App\Http\Controllers\Customer\CatalogController as CustomerCatalogController;
 use App\Http\Controllers\Customer\CustomerAddressController as CustomerWebAddressController;
 use App\Http\Controllers\Customer\CustomerProfileController as CustomerWebProfileController;
 use App\Http\Controllers\Customer\CustomerProfilePageController;
@@ -22,8 +25,10 @@ Route::inertia('/contact', 'customer/Contact')->name('contact');
 Route::inertia('/privacy-policy', 'customer/PrivacyPolicy')->name('privacy');
 Route::inertia('/terms', 'customer/Terms')->name('terms');
 
-Route::inertia('/shop', 'customer/Catalogue')->name('shop');
-Route::get('/products/{id}', fn (string $id) => inertia('customer/ProductDetail', ['id' => $id]))->name('product');
+Route::get('/shop', [CustomerCatalogController::class, 'index'])->name('shop');
+Route::get('/products/{product}', [CustomerCatalogController::class, 'show'])
+    ->where('product', '[A-Za-z0-9._-]+')
+    ->name('product');
 Route::inertia('/cart', 'customer/Cart')->name('cart');
 Route::inertia('/checkout', 'customer/Checkout')->name('checkout');
 Route::inertia('/order-confirmation', 'customer/OrderConfirmation')->name('confirmation');
@@ -76,7 +81,48 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::middleware(['auth:staff', 'account.type:staff'])->group(function (): void {
         Route::post('/logout', [StaffAuthController::class, 'destroy'])->name('logout');
         Route::inertia('/', 'admin/Dashboard')->name('dashboard');
-        Route::inertia('/products', 'admin/Products')->name('products');
+
+        Route::get('/products', [AdminProductController::class, 'index'])->name('products');
+
+        Route::prefix('products')->name('products.')->group(function (): void {
+            Route::get('/create', [AdminProductController::class, 'create'])->name('create');
+            Route::post('/', [AdminProductController::class, 'store'])
+                ->middleware('permission:catalog.manage')
+                ->name('store');
+            Route::get('/{product}', [AdminProductController::class, 'show'])
+                ->whereNumber('product')
+                ->name('show');
+            Route::get('/{product}/edit', [AdminProductController::class, 'edit'])
+                ->whereNumber('product')
+                ->name('edit');
+            Route::put('/{product}', [AdminProductController::class, 'update'])
+                ->whereNumber('product')
+                ->middleware('permission:catalog.manage')
+                ->name('update');
+            Route::post('/{product}/publish', [AdminProductController::class, 'publish'])
+                ->whereNumber('product')
+                ->middleware('permission:catalog.manage')
+                ->name('publish');
+            Route::post('/{product}/unpublish', [AdminProductController::class, 'unpublish'])
+                ->whereNumber('product')
+                ->middleware('permission:catalog.manage')
+                ->name('unpublish');
+        });
+
+        Route::prefix('categories')->name('categories.')->group(function (): void {
+            Route::get('/', [AdminProductCategoryController::class, 'index'])->name('index');
+            Route::get('/create', [AdminProductCategoryController::class, 'create'])->name('create');
+            Route::post('/', [AdminProductCategoryController::class, 'store'])
+                ->middleware('permission:catalog.manage')
+                ->name('store');
+            Route::get('/{category}/edit', [AdminProductCategoryController::class, 'edit'])
+                ->whereNumber('category')
+                ->name('edit');
+            Route::put('/{category}', [AdminProductCategoryController::class, 'update'])
+                ->whereNumber('category')
+                ->middleware('permission:catalog.manage')
+                ->name('update');
+        });
         Route::inertia('/inventory', 'admin/Inventory')->name('inventory');
         Route::inertia('/orders', 'admin/Orders')->name('orders');
         Route::inertia('/fulfilment', 'admin/Fulfilment')->name('fulfilment');

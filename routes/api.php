@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Auth\CustomerAuthController;
+use App\Http\Controllers\Api\V1\Catalog\ProductCategoryController as CatalogCategoryController;
+use App\Http\Controllers\Api\V1\Catalog\ProductController as CatalogProductController;
 use App\Http\Controllers\Api\V1\Customer\CustomerAddressController;
 use App\Http\Controllers\Api\V1\Customer\CustomerProfileController;
 use App\Http\Controllers\Api\V1\HealthController;
@@ -8,6 +10,17 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function (): void {
     Route::get('/health', HealthController::class)->name('health');
+
+    Route::prefix('categories')->name('categories.')->group(function (): void {
+        Route::get('/', [CatalogCategoryController::class, 'index'])->name('index');
+    });
+
+    Route::prefix('products')->name('products.')->group(function (): void {
+        Route::get('/', [CatalogProductController::class, 'index'])->name('index');
+        Route::get('/{product}', [CatalogProductController::class, 'show'])
+            ->where('product', '[A-Za-z0-9._-]+')
+            ->name('show');
+    });
 
     Route::prefix('auth')->name('auth.')->group(function (): void {
         Route::post('/customer/otp/request', [CustomerAuthController::class, 'requestOtp'])

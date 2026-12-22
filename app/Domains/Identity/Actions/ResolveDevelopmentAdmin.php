@@ -3,6 +3,8 @@
 namespace App\Domains\Identity\Actions;
 
 use App\Enums\AccountType;
+use App\Models\Permission;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 
@@ -47,6 +49,27 @@ class ResolveDevelopmentAdmin
             return null;
         }
 
+        $this->grantDevelopmentCatalogPermission($user);
+
         return $user;
+    }
+
+    /**
+     * Give the local-only admin the catalog permission needed to exercise Unit 008 flows.
+     */
+    private function grantDevelopmentCatalogPermission(User $user): void
+    {
+        $permission = Permission::query()->firstOrCreate(
+            ['slug' => 'catalog.manage'],
+            ['name' => 'Manage catalogue'],
+        );
+
+        $role = Role::query()->firstOrCreate(
+            ['slug' => 'development-administrator'],
+            ['name' => 'Development Administrator'],
+        );
+
+        $role->permissions()->syncWithoutDetaching([$permission->id]);
+        $user->roles()->syncWithoutDetaching([$role->id]);
     }
 }

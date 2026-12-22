@@ -1,14 +1,20 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import * as catalogActions from '@/actions/App/Http/Controllers/Customer/CatalogController';
 import PublicLayout from '../../layouts/PublicLayout';
-import { Badge, Button } from '../../components/ui-system';
+import { Alert, Badge, Button } from '../../components/ui-system';
 import { formatNaira, getProductById, products } from '../../data/customer/catalog';
 import { addCartLine } from '../../data/customer/cart';
+import type { CatalogProduct } from '../../types';
 
-type PageProps = { id?: string };
+type MockPageProps = { id?: string };
 
-export default function ProductDetail() {
-  const { url, props } = usePage<PageProps>();
+interface LiveProductDetailProps {
+  product: CatalogProduct;
+}
+
+function MockProductDetail() {
+  const { url, props } = usePage<MockPageProps>();
   const id = props.id ?? (url.match(/\/products\/([^/?]+)/)?.[1] || 'p1');
   const product = getProductById(id);
   const [selectedCut, setSelectedCut] = useState(product?.cuts[0] ?? '');
@@ -107,4 +113,72 @@ export default function ProductDetail() {
       </section>
     </PublicLayout>
   );
+}
+
+function LiveProductDetail({ product }: LiveProductDetailProps) {
+  const variations = product.variations ?? [];
+
+  return (
+    <PublicLayout>
+      <Head title={`FRESH FREEZE | ${product.name}`} />
+      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <div className="mb-5 flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
+          <Link href="/" className="hover:text-[var(--color-brand-700)]">Home</Link><span>/</span>
+          <Link href={catalogActions.index.url()} className="hover:text-[var(--color-brand-700)]">Shop</Link><span>/</span>
+          <span className="text-[var(--color-text-secondary)]">{product.name}</span>
+        </div>
+        <div className="grid gap-8 lg:grid-cols-2">
+          <div className="flex h-[360px] items-center justify-center overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface-soft)] shadow-[var(--shadow-sm)] sm:h-[480px]">
+            {product.image_url ? (
+              <img src={product.image_url} alt={product.name} className="h-full w-full object-cover" />
+            ) : (
+              <span className="text-5xl text-[var(--color-text-muted)]" aria-hidden="true">▤</span>
+            )}
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="ice">{product.storage_condition_label}</Badge>
+              {product.is_pre_order_eligible && <Badge tone="warning">Pre-order eligible</Badge>}
+              {product.category && <Badge tone="neutral">{product.category.name}</Badge>}
+            </div>
+            <h1 className="mt-4 font-[family-name:var(--font-heading)] text-3xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-4xl">{product.name}</h1>
+            <p className="mt-4 text-base leading-7 text-[var(--color-text-secondary)]">{product.description || 'No description provided.'}</p>
+            <div className="mt-4"><Alert tone="info" title="Storage condition">{product.storage_condition_label} describes handling requirements only and is not proof of freshness or verified temperature history.</Alert></div>
+
+            <div className="mt-7 rounded-[20px] border border-[var(--color-border)] bg-white p-5 shadow-[var(--shadow-sm)]">
+              <h2 className="text-base font-semibold text-[var(--color-text-primary)]">Available cuts &amp; quantity rules</h2>
+              {variations.length === 0 ? (
+                <p className="mt-3 text-sm text-[var(--color-text-muted)]">No variations are configured for this product.</p>
+              ) : (
+                <div className="mt-3 space-y-3">
+                  {variations.map((variation) => (
+                    <div key={variation.id} className="rounded-[12px] border border-[var(--color-border)] p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-semibold text-[var(--color-text-primary)]">{variation.name}</p>
+                        <Badge tone="brand">{variation.sale_unit_label}</Badge>
+                      </div>
+                      <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
+                        Minimum {variation.min_quantity} {variation.sale_unit}
+                        {variation.max_quantity ? ` · Maximum ${variation.max_quantity} ${variation.sale_unit}` : ''}
+                        {' '}· Step {variation.step_quantity} {variation.sale_unit}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <p className="mt-4 text-xs text-[var(--color-text-muted)]">Pricing and live stock availability are not part of the catalogue preview.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </PublicLayout>
+  );
+}
+
+export default function ProductDetail({ product }: { product?: CatalogProduct | null }) {
+  if (product) {
+    return <LiveProductDetail product={product} />;
+  }
+
+  return <MockProductDetail />;
 }
