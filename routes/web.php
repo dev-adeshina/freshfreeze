@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\Catalog\ProductCategoryController as AdminProductCategoryController;
 use App\Http\Controllers\Admin\Catalog\ProductController as AdminProductController;
+use App\Http\Controllers\Admin\Inventory\InventoryBatchController;
 use App\Http\Controllers\Admin\Pricing\VariationPriceController as AdminVariationPriceController;
 use App\Http\Controllers\Admin\StaffRoleController;
 use App\Http\Controllers\Auth\CustomerAuthController;
@@ -128,7 +129,14 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             ->whereNumber('variation')
             ->middleware('permission:pricing.manage')
             ->name('variations.price.update');
-        Route::inertia('/inventory', 'admin/Inventory')->name('inventory');
+        Route::get('/inventory', [InventoryBatchController::class, 'index'])->name('inventory');
+        Route::post('/inventory/receipts', [InventoryBatchController::class, 'storeReceipt'])
+            ->middleware('permission:inventory.manage')
+            ->name('inventory.receipts.store');
+        Route::post('/inventory/batches/{batch}/adjustments', [InventoryBatchController::class, 'storeAdjustment'])
+            ->whereNumber('batch')
+            ->middleware('permission:inventory.manage')
+            ->name('inventory.batches.adjustments.store');
         Route::inertia('/orders', 'admin/Orders')->name('orders');
         Route::inertia('/fulfilment', 'admin/Fulfilment')->name('fulfilment');
         Route::inertia('/delivery', 'admin/Delivery')->name('delivery');

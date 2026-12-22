@@ -3,11 +3,13 @@
 namespace App\Domains\Catalog\Models;
 
 use App\Domains\Catalog\Enums\ProductSaleUnit;
+use App\Domains\Inventory\Models\InventoryBatch;
 use App\Domains\Pricing\Models\ProductPrice;
 use Database\Factories\ProductVariationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
@@ -78,5 +80,13 @@ class ProductVariation extends Model
     public function price(): HasOne
     {
         return $this->hasOne(ProductPrice::class, 'product_variation_id');
+    }
+
+    /**
+     * @return HasMany<InventoryBatch, $this>
+     */
+    public function inventoryBatches(): HasMany
+    {
+        return $this->hasMany(InventoryBatch::class, 'product_variation_id');
     }
 }

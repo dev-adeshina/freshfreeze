@@ -68,6 +68,10 @@ class ResolveDevelopmentAdmin
                 ['slug' => 'pricing.manage'],
                 ['name' => 'Manage pricing'],
             ),
+            Permission::query()->firstOrCreate(
+                ['slug' => 'inventory.manage'],
+                ['name' => 'Manage inventory'],
+            ),
         ];
 
         $role = Role::query()->firstOrCreate(

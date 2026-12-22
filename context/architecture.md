@@ -259,7 +259,17 @@ Staff catalogue mutations under `/admin/products*` and `/admin/categories*` requ
 
 Storage condition (`frozen` or `chilled`) describes handling only; the catalogue has no freshness, slaughter-date or verified-temperature fields or claims. Product media is referenced by `image_disk` plus storage key (`image_path`) or an external HTTP(S) URL; `image_url` is resolved through Laravel's filesystem abstraction, and no binary image data is stored in MySQL. Catalogue mutations are audited in `catalog_audits` with the acting staff member and metadata.
 
-**Unresolved Unit 008 §7 decisions (implemented as documented assumptions, not approved decisions):** exact final product attribute set (name, description, storage condition, sort order, publication and pre-order eligibility flags), final storage-condition choices (`frozen`/`chilled`), and whether product-level pre-order eligibility is required. Sale units (`kg`, `piece`, `pack`) and 2-decimal variation quantities (`min_quantity`, `max_quantity`, `step_quantity`) are likewise provisional until confirmed. Live stock balances and pricing history remain out of scope.
+**Unresolved Unit 008 §7 decisions (implemented as documented assumptions, not approved decisions):** exact final product attribute set (name, description, storage condition, sort order, publication and pre-order eligibility flags), final storage-condition choices (`frozen`/`chilled`), and whether product-level pre-order eligibility is required. Sale units (`kg`, `piece`, `pack`) and 2-decimal variation quantities (`min_quantity`, `max_quantity`, `step_quantity`) are likewise provisional until confirmed.
+
+### 3.6 Implemented inventory receiving and stock management (Unit 010)
+
+The single Ibadan warehouse is represented by one default `inventory_locations` row (`IBADAN-MAIN`, `Ibadan Main Warehouse`), resolved automatically by `EnsureDefaultInventoryLocation`; no warehouse selection or multi-warehouse transfer flow is exposed.
+
+Authorized staff (`inventory.manage` permission on an active staff account) record supplier receipts at `/admin/inventory/receipts`, creating an `inventory_receipts` header, one `inventory_batches` batch per receipt line, and a `received` `inventory_movements` row. Batch metadata includes supplier name, received timestamp and optional expiry/processed/frozen dates and notes. Stock adjustments (`adjustment_increase`, `adjustment_decrease`, `damaged`, `expired`) append immutable movements with before/after quantities, acting staff and timestamp, and reject any adjustment that would make a batch quantity negative.
+
+Usable on-hand stock excludes non-active batches, expired statuses and batches whose expiry date is in the past. Low-stock indicators are derived from variation usable on-hand (`out of stock` at 0, `low stock` at or below the provisional 5.00-unit default threshold), and totals reconcile from movement sums. Reservations, order deductions and automated allocation remain excluded.
+
+**Unresolved Unit 010 §7 decisions (implemented as documented assumptions, not approved decisions):** mandatory batch metadata (supplier name and received timestamp required; expiry/processed/frozen dates optional), minimum stock threshold policy (fixed 5.00 units until per-variation thresholds are approved), unit conversion (none — quantities are recorded in the variation's sale unit with 2-decimal precision), and weight precision (2 decimal places, consistent with catalogue variation quantities).
 
 ---
 

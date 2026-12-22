@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 008 implemented and verified: product catalogue management with categories, variations/cuts, storage-condition separation, admin CRUD/publication and public read APIs.
+- Unit 010 implemented and verified: single-Ibadan-warehouse supplier receiving, traceable batches/movements, adjustments, damage/expiry exclusion and low-stock indicators in the admin inventory screen.
 
 ## Completed
 
@@ -73,19 +73,27 @@ Update this file after every meaningful implementation change.
   - Unit 009 §7 decisions (resolved by implementation): money is integer NGN kobo (minor units, no floats); pricing is variation-specific (supports independent kg/piece/pack prices per variation).
   - Evidence: `php artisan test --compact tests/Feature/Pricing/PricingManagementTest.php` (pass, 13 tests / 123 assertions), `php artisan test --compact tests/Feature/Catalog/CatalogManagementTest.php` (pass, 22 tests / 174 assertions), `php artisan test --compact` (pass, 111 tests / 839 assertions), `vendor/bin/pint --dirty --format agent` (pass), `npm run types:check` (pass), `npm run build` (pass), `php artisan migrate --force` on local MySQL (pass).
 
+- Unit 010 — Inventory Receiving and Stock Management (COMPLETE, 2026-12-22, assumptions documented)
+  - Single Ibadan warehouse location (`inventory_locations`, `IBADAN-MAIN` / `Ibadan Main Warehouse`) auto-resolved via `EnsureDefaultInventoryLocation`; no warehouse selection or multi-warehouse transfer flow is exposed.
+  - New `inventory_receipts`, `inventory_batches` and `inventory_movements` tables (`2026_12_22_200519_create_inventory_tables`) plus Inventory domain models, enums (`InventoryBatchStatus`, `InventoryMovementType`), fixed-precision `InventoryQuantity` helper, actions (`ReceiveInventoryBatch`, `RecordInventoryAdjustment`) and queries (`ListInventoryBatches`, `ListInventoryMovements`, `ListInventoryStockSummary`). `ProductVariation::inventoryBatches()` relation added for usable-stock aggregation.
+  - Authorized active staff (`inventory.manage`; also granted to the local-only development administrator) record receipts and adjustments through `/admin/inventory` and `/admin/inventory/receipts`, `/admin/inventory/batches/{batch}/adjustments`. Every stock change creates a movement with quantity before/after, actor and timestamp; adjustments that would make a batch quantity negative are rejected. Damaged/expired quantities reduce batch on-hand and are excluded from usable stock; low-stock/out-of-stock indicators are shown by variation. No reservations, order deductions or automated allocation.
+  - Evidence: `php artisan test --compact tests/Feature/Inventory/InventoryManagementTest.php` (pass, 6 tests / 82 assertions), `php artisan test --compact` (pass, 117 tests / 921 assertions), `vendor/bin/pint --dirty --format agent` (pass), `npm run types:check` (pass), `npm run build` (pass), `php artisan migrate --force` on local MySQL (pass), migration rollback/re-apply smoke check on a fresh SQLite file (pass).
+  - Unit 010 §7 decisions remain unconfirmed; current choices (supplier + received timestamp required, expiry/processed/frozen dates optional, 2-decimal variation-sale-unit quantities with no cross-unit conversion, 5.00-unit default low-stock threshold) are recorded as assumptions in `context/architecture.md` §3.6.
+
 ## In Progress
 
 - None.
 
 ## Next Up
 
-- Unit 010 per the revised plan, after confirming Unit 008 §7 assumptions if the product schema needs adjustment.
+- Unit 011 per the revised plan (confirm its specification before starting); Unit 008 §7 and Unit 010 §7 assumptions remain open for confirmation.
 
 ## Open Questions
 
 - Which legal copy is placeholder vs final, and who approves final legal wording? (from Unit 001)
 - Confirm whether customer web, admin, and mobile prototypes should remain in one workspace or split into separate visual canvases. (current assumption: one workspace)
 - Unit 008 §7: confirm exact product attributes, storage-condition choices and whether product-level pre-order eligibility is needed. Current implementation assumes `frozen`/`chilled`, `kg`/`piece`/`pack`, 2-decimal quantities and product-level `is_pre_order_eligible` (see `context/architecture.md` §3.5).
+- Unit 010 §7: confirm mandatory batch metadata fields, minimum stock threshold policy, and any unit-conversion rules. Current implementation assumes supplier name + received date are required; expiry/processing/freezing dates are optional metadata; quantities use the variation sale unit with 2-decimal precision and no cross-unit conversion; low stock is indicated when usable on-hand is <= 5.00 units (or 0 when out of stock) as a documented default until thresholds are configured.
 
 ## Architecture Decisions
 
@@ -108,5 +116,5 @@ Update this file after every meaningful implementation change.
 - WhatsApp OTP live delivery is now deferrable by mode (`WHATSAPP_OTP_MODE=auto|fixed|live`). `fixed` uses the configured dev OTP (`WHATSAPP_DEV_OTP`, default `123456`) in local/test only (hashed, skips WhatsApp, audited as `development_fixed_otp`); `live` forces Meta delivery. This keeps local login working while WhatsApp Business approval is pending (see `context/revisits-note/visit-002.md`).
 - Resolved `context/issues/issues-002.md`: pending Unit 007 migration `2026_12_22_092000_create_customer_addresses_table` was applied to the local MySQL database (`php artisan migrate --force`), fixing the `/account` 500 (`customer_addresses` missing).
 - Added a local-only default admin login (`ADMIN_DEV_EMAIL` / `ADMIN_DEV_PASSWORD`, defaults `admin@freshfreeze.test` / `password`) via `ResolveDevelopmentAdmin` and `StaffLoginRequest`; auto-provisions an active staff account with a hashed password on first use, is displayed on `/admin/login` only in `local`, and is hard-disabled outside `local`. Verified end-to-end against local MySQL and audited as `mode=development_default_admin`.
-- Local-only default admin login (`ResolveDevelopmentAdmin`) now grants the `development-administrator` role with `catalog.manage` so Unit 008 admin flows can be exercised locally; it remains hard-disabled outside `local`/`testing`.
-- Resume by confirming next requested unit/spec before starting. Unit 009 is next per the revised plan; Unit 008 §7 assumptions should be confirmed before any schema adjustment.
+- Local-only default admin login (`ResolveDevelopmentAdmin`) now grants the `development-administrator` role with `catalog.manage`, `pricing.manage` and `inventory.manage` so Unit 008–010 admin flows can be exercised locally; it remains hard-disabled outside `local`/`testing`.
+- Resume by confirming next requested unit/spec before starting. Unit 011 is next per the revised plan; Unit 008 §7 and Unit 010 §7 assumptions should be confirmed before any schema adjustment.
