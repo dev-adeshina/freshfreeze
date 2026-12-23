@@ -1,6 +1,6 @@
 # Unit 024: Rider and Delivery Management
 
-- **Status:** Not started
+- **Status:** Complete
 - **Build order:** 24 of 40
 - **System boundary:** Delivery domain boundary
 - **Visible result:** Administrators can maintain independent rider contact records, assign riders manually and update delivery progression.
@@ -122,6 +122,8 @@ Before marking this unit complete:
 ## 7. Decisions to Confirm
 
 - Confirm whether rider identity/phone alone is sufficient and what estimated delivery-time format is required.
+
+**Resolved for this unit (2026-12-23):** rider records use name, phone and optional non-sensitive operational notes; ETA is an optional timestamp; Delivery keeps its own progression (`assigned`, `dispatched`, `on_the_way`, `delivered`) and synchronizes Order states for assignment, dispatch and delivery. Delivery operations use the existing `delivery.manage` permission, with narrow Order transition authorization for those delivery-owned states.
 
 Resolve only decisions that block this unit. Do not expand the unit to settle unrelated future questions. Where a decision remains open, preserve the boundary and document the assumption before proceeding.
 

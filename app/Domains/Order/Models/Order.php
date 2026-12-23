@@ -3,6 +3,7 @@
 namespace App\Domains\Order\Models;
 
 use App\Domains\Customer\Models\CustomerAddress;
+use App\Domains\Delivery\Models\DeliveryAssignment;
 use App\Domains\Order\Enums\OrderChannel;
 use App\Domains\Order\Enums\OrderStatus;
 use App\Domains\Payment\Models\PaymentTransaction;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -131,6 +133,22 @@ class Order extends Model
     public function statusHistory(): HasMany
     {
         return $this->hasMany(OrderStatusHistory::class, 'order_id')->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<DeliveryAssignment, $this>
+     */
+    public function deliveryAssignments(): HasMany
+    {
+        return $this->hasMany(DeliveryAssignment::class);
+    }
+
+    /**
+     * @return HasOne<DeliveryAssignment, $this>
+     */
+    public function currentDeliveryAssignment(): HasOne
+    {
+        return $this->hasOne(DeliveryAssignment::class)->where('is_current', true);
     }
 
     public function belongsToCustomer(User $customer): bool

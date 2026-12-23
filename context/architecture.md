@@ -303,6 +303,14 @@ Admin order management is available at `GET /admin/orders` (search by order numb
 
 **Approved Unit 023 integration decision (2026-12-23):** when a payment becomes verified-success, the Order is advanced from `pending_payment` to `payment_confirmed` and its linked pre-order items are recorded as paid using the verified timestamp. Manual full-quantity/FIFO release remains protected by `orders.release-preorder`; when every pre-order item on that order is released, the same action advances the Order to `accepted` and records the releasing administrator in status history. This does not bypass the ordinary fulfilment checks or create a separate queue.
 
+### 3.10 Implemented rider and delivery management (Unit 024)
+
+External riders are stored separately from application users in `riders`, with name, phone, optional operational notes and active status. A rider has no staff account or administrative access. Staff with `delivery.manage` maintain rider records and operate the delivery queue at `/admin/delivery`.
+
+Manual assignments are stored in `delivery_assignments`; reassignment closes the previous current assignment and creates a new current record while retaining delivery status/dispatch timestamps. `delivery_assignment_histories` append assignment, reassignment, ETA-change and status-change events with actor, rider, status and timestamp. ETA is optional. Only paid, released-eligible orders with at least one packed item can be assigned; dispatch rechecks payment/pre-order eligibility and confirms every order item remains packed.
+
+Delivery progression is distinct from Order status: `assigned` → `dispatched` → `on_the_way` → `delivered`. Assignment advances a packed Order to `rider_assigned`; dispatch advances it to `dispatched`; delivery advances it to `delivered`. `on_the_way` remains a Delivery-only state while the Order remains `dispatched`. Delivery operations require `delivery.manage`; the Order transition action narrowly permits that permission for delivery-owned lifecycle states and verifies the matching current assignment state.
+
 ---
 
 ## 4. Technology Stack

@@ -8,13 +8,19 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 023 — Pre-order Fulfilment Integration (COMPLETE, 2026-12-23).
+- Unit 024 — Rider and Delivery Management (COMPLETE, 2026-12-23).
 
 ## In Progress
 
 - (none)
 
 ## Completed
+
+- Unit 024 — Rider and Delivery Management (COMPLETE, 2026-12-23).
+  - Added external rider records, manual rider assignments and append-only assignment/status history with optional ETA. Riders remain non-user delivery resources.
+  - Extended `/admin/delivery` with rider maintenance, paid/released/packed delivery queue, manual assign/reassign actions, status progression and history display. Delivery transitions are guarded by `delivery.manage` and synchronize Order statuses at assignment, dispatch and delivery.
+  - Eligibility and dispatch recheck payment, pre-order release and packing; progression cannot skip states. Rider completion counts are derived from persisted delivery assignments.
+  - Evidence: `php artisan test --compact tests/Feature/Delivery/DeliveryManagementTest.php tests/Feature/Delivery/DeliveryZoneTest.php tests/Feature/Fulfillment/OrderFulfillmentTest.php tests/Feature/Order/OrderManagementTest.php` (pass, 20 tests / 282 assertions); `php artisan test --compact` (pass, 197 tests / 2,009 assertions); `vendor/bin/pint --dirty --format agent` (pass); `npm run types:check` (pass); `npm run build` (pass; optional Fontaine optimization notice); fresh SQLite migration apply/rollback/re-apply (pass); `git diff --check` (pass).
 
 - Unit 023 — Pre-order Fulfilment Integration (COMPLETE, 2026-12-23).
   - Dependencies Unit 012 and Unit 022 are complete. Existing FIFO/full-quantity release, payment, and shared fulfilment paths were preserved and integrated.
@@ -171,7 +177,7 @@ Update this file after every meaningful implementation change.
 
 ## Next Up
 
-- Unit 023 — Pre-order Fulfilment Integration. Unit 008 §7, Unit 010 §7, Unit 012 §7, Unit 013 §7, Unit 014 §7, Unit 015 §7 and Unit 016 §7 assumptions remain open for confirmation; Unit 017 automatic bank-transfer verification/provider remains deferred. Unit 019's sandbox checkout revisit remains documented in `context/revisits-note/visit-003.md`.
+- Unit 025 — next unit in the revised build order. Unit 008 §7, Unit 010 §7, Unit 012 §7, Unit 013 §7, Unit 014 §7, Unit 015 §7 and Unit 016 §7 assumptions remain open for confirmation; Unit 017 automatic bank-transfer verification/provider remains deferred. Unit 019's sandbox checkout revisit remains documented in `context/revisits-note/visit-003.md`.
 
 ## Open Questions
 

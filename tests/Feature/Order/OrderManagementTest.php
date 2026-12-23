@@ -1,6 +1,11 @@
 
 <?php
 
+use App\Domains\Delivery\Actions\AssignRiderToOrder;
+use App\Domains\Delivery\Actions\UpdateDeliveryProgress;
+use App\Domains\Delivery\Enums\DeliveryStatus;
+use App\Domains\Delivery\Models\Rider;
+use App\Domains\Fulfillment\Models\FulfillmentItemRecord;
 use App\Domains\Order\Enums\OrderStatus;
 use App\Domains\Order\Models\Order;
 use App\Domains\Order\Models\OrderItem;
@@ -133,10 +138,27 @@ it('blocks staff cancellation of pre-orders until stock and payment handling is 
 
 it('allows each consecutive lifecycle transition but never delivers an undispatched order', function (): void {
     $staff = orderManagementStaff();
+    $deliveryPermission = Permission::query()->firstOrCreate(
+        ['slug' => 'delivery.manage'],
+        ['name' => 'Manage delivery'],
+    );
+    $staff->roles()->firstOrFail()->permissions()->attach($deliveryPermission);
     $order = Order::factory()->create(['status' => OrderStatus::PendingPayment]);
     PaymentTransaction::factory()->for($order)->create([
         'customer_id' => $order->customer_id,
         'status' => PaymentStatus::Success,
+    ]);
+    $item = OrderItem::factory()->for($order)->create();
+    $fulfillmentRecord = FulfillmentItemRecord::query()->create([
+        'order_item_id' => $item->id,
+        'picked_by' => $staff->id,
+        'picked_at' => now(),
+        'packed_by' => $staff->id,
+        'packed_at' => now(),
+    ]);
+    $fulfillmentRecord->measurements()->create([
+        'measured_quantity' => $item->requested_quantity,
+        'recorded_by' => $staff->id,
     ]);
 
     $this->actingAs($staff, 'staff')
@@ -147,14 +169,15 @@ it('allows each consecutive lifecycle transition but never delivers an undispatc
         OrderStatus::Picking,
         OrderStatus::Weighing,
         OrderStatus::Packing,
-        OrderStatus::RiderAssigned,
-        OrderStatus::Dispatched,
-        OrderStatus::Delivered,
     ] as $status) {
         $this->actingAs($staff, 'staff')
             ->post(route('admin.orders.status', $order), ['status' => $status->value])
             ->assertRedirect();
     }
+    $assignment = app(AssignRiderToOrder::class)->handle($order, Rider::factory()->create(), $staff);
+    app(UpdateDeliveryProgress::class)->handle($assignment, DeliveryStatus::Dispatched, $staff);
+    app(UpdateDeliveryProgress::class)->handle($assignment, DeliveryStatus::OnTheWay, $staff);
+    app(UpdateDeliveryProgress::class)->handle($assignment, DeliveryStatus::Delivered, $staff);
 
     expect($order->refresh()->status)->toBe(OrderStatus::Delivered)
         ->and($order->statusHistory()->count())->toBe(8);

@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Admin\Catalog\ProductCategoryController as AdminProductCategoryController;
 use App\Http\Controllers\Admin\Catalog\ProductController as AdminProductController;
+use App\Http\Controllers\Admin\Delivery\DeliveryOperationsController as AdminDeliveryOperationsController;
 use App\Http\Controllers\Admin\Delivery\DeliveryZoneController as AdminDeliveryZoneController;
+use App\Http\Controllers\Admin\Delivery\RiderController as AdminRiderController;
 use App\Http\Controllers\Admin\Fulfillment\FulfillmentController;
 use App\Http\Controllers\Admin\Inventory\InventoryBatchController;
 use App\Http\Controllers\Admin\Inventory\PreOrderController;
@@ -222,6 +224,21 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             ->whereNumber('deliveryZone')
             ->middleware('permission:delivery.manage')
             ->name('delivery-zones.update');
+        Route::post('/riders', [AdminRiderController::class, 'store'])
+            ->middleware('permission:delivery.manage')
+            ->name('riders.store');
+        Route::put('/riders/{rider}', [AdminRiderController::class, 'update'])
+            ->whereNumber('rider')
+            ->middleware('permission:delivery.manage')
+            ->name('riders.update');
+        Route::post('/delivery/orders/{order}/assignments', [AdminDeliveryOperationsController::class, 'assignRider'])
+            ->whereNumber('order')
+            ->middleware('permission:delivery.manage')
+            ->name('delivery.orders.riders.assign');
+        Route::post('/delivery/assignments/{assignment}/status', [AdminDeliveryOperationsController::class, 'updateStatus'])
+            ->whereNumber('assignment')
+            ->middleware('permission:delivery.manage')
+            ->name('delivery.assignments.status');
         Route::get('/payments', [AdminPaymentTransactionController::class, 'index'])->name('payments');
         Route::put('/payments/gateway', [AdminPaymentTransactionController::class, 'updateGateway'])
             ->middleware('permission:payments.manage-gateways')

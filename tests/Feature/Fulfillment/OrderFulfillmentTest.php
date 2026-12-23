@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Delivery\Models\Rider;
 use App\Domains\Fulfillment\Models\FulfillmentItemRecord;
 use App\Domains\Fulfillment\Models\FulfillmentMeasurement;
 use App\Domains\Inventory\Enums\PreOrderStatus;
@@ -67,6 +68,11 @@ it('queues only eligible paid orders and excludes unreleased pre-orders', functi
 
 it('records each measurement attempt and requires an exact latest measurement before packing and delivery handoff', function (): void {
     $staff = fulfillmentStaff();
+    $deliveryPermission = Permission::query()->firstOrCreate(
+        ['slug' => 'delivery.manage'],
+        ['name' => 'Manage delivery'],
+    );
+    $staff->roles()->firstOrFail()->permissions()->attach($deliveryPermission);
     $order = Order::factory()->create(['status' => OrderStatus::Picking]);
     fulfilmentPayment($order);
     $item = OrderItem::factory()->for($order)->create([
@@ -113,7 +119,7 @@ it('records each measurement attempt and requires an exact latest measurement be
         ->post(route('admin.fulfilment.items.pack', $item))
         ->assertRedirect();
     $this->actingAs($staff, 'staff')
-        ->post(route('admin.orders.status', $order), ['status' => OrderStatus::RiderAssigned->value])
+        ->post(route('admin.delivery.orders.riders.assign', $order), ['rider_id' => Rider::factory()->create()->id])
         ->assertRedirect();
 
     expect(FulfillmentMeasurement::query()->count())->toBe(3)
