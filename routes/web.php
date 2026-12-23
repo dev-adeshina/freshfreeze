@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\Catalog\ProductCategoryController as AdminProductCategoryController;
 use App\Http\Controllers\Admin\Catalog\ProductController as AdminProductController;
+use App\Http\Controllers\Admin\Delivery\DeliveryZoneController as AdminDeliveryZoneController;
 use App\Http\Controllers\Admin\Inventory\InventoryBatchController;
 use App\Http\Controllers\Admin\Inventory\PreOrderController;
 use App\Http\Controllers\Admin\Pricing\VariationPriceController as AdminVariationPriceController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Auth\StaffNewPasswordController;
 use App\Http\Controllers\Auth\StaffPasswordResetLinkController;
 use App\Http\Controllers\Customer\CartController;
 use App\Http\Controllers\Customer\CatalogController as CustomerCatalogController;
+use App\Http\Controllers\Customer\CheckoutController;
 use App\Http\Controllers\Customer\CustomerAddressController as CustomerWebAddressController;
 use App\Http\Controllers\Customer\CustomerProfileController as CustomerWebProfileController;
 use App\Http\Controllers\Customer\CustomerProfilePageController;
@@ -44,7 +46,7 @@ Route::middleware(['auth:web', 'account.type:customer'])->group(function (): voi
         ->name('cart.items.destroy');
     Route::post('/cart/validate', [CartController::class, 'validateCart'])->name('cart.validate');
 });
-Route::inertia('/checkout', 'customer/Checkout')->name('checkout');
+Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout');
 Route::inertia('/order-confirmation', 'customer/OrderConfirmation')->name('confirmation');
 Route::get('/account', [CustomerProfilePageController::class, 'show'])->name('account');
 Route::get('/profile', [CustomerProfilePageController::class, 'show'])->name('profile');
@@ -156,7 +158,14 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             ->name('pre-orders.release');
         Route::inertia('/orders', 'admin/Orders')->name('orders');
         Route::inertia('/fulfilment', 'admin/Fulfilment')->name('fulfilment');
-        Route::inertia('/delivery', 'admin/Delivery')->name('delivery');
+        Route::get('/delivery', [AdminDeliveryZoneController::class, 'index'])->name('delivery.index');
+        Route::post('/delivery-zones', [AdminDeliveryZoneController::class, 'store'])
+            ->middleware('permission:delivery.manage')
+            ->name('delivery-zones.store');
+        Route::put('/delivery-zones/{deliveryZone}', [AdminDeliveryZoneController::class, 'update'])
+            ->whereNumber('deliveryZone')
+            ->middleware('permission:delivery.manage')
+            ->name('delivery-zones.update');
         Route::inertia('/payments', 'admin/Payments')->name('payments');
         Route::inertia('/customers', 'admin/Customers')->name('customers');
         Route::inertia('/staff', 'admin/Staff')->name('staff');

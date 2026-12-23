@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 014 implemented and verified: authenticated customer cart persists per account, cart CRUD/validation uses server-side pricing and availability rules, and the web cart UI shows server-recalculated totals with in-stock/pre-order issue states.
+- Unit 015 implemented and verified: Ibadan delivery zones/fees/windows are admin-configurable, only active zones validate for addresses and checkout quotes, and checkout displays server-calculated fees.
 
 ## In Progress
 
@@ -110,13 +110,16 @@ Update this file after every meaningful implementation change.
   - Shared Inertia props now include `cartCount`; API validation exceptions honor custom status (404 for missing owned cart item). Unit 014 §7 remains open: guest cart persistence/merge not implemented (documented assumption: authenticated-customer cart only).
   - Evidence: `php artisan test --compact tests/Feature/Cart/ShoppingCartTest.php` (pass, 6 tests / 101 assertions); `php artisan test --compact tests/Feature/Cart/ShoppingCartTest.php tests/Feature/CustomerFoundationTest.php tests/Feature/CustomerCatalogueExperienceTest.php` (pass, 24 tests / 371 assertions); `npm run types:check` (pass); `vendor/bin/pint --dirty --format agent` (pass); `npm run build` (pass); `php artisan migrate --force` / `php artisan migrate:status` (cart migrations applied on local MySQL); `php artisan test --compact` (pass, 145 tests / 1397 assertions).
 
-## In Progress
-
-- None.
+- Unit 015 — Delivery Zone and Fee Management (COMPLETE, 2026-12-23)
+  - Added `delivery_zones` migration/model/factory seeded with initial Ibadan zones (Bodija, Mokola, Ring Road, Challenge, Oluyole, Akobo, Moniya, Ojoo), NGN kobo fees within the approved ₦1,000–₦2,500 range, and approved windows (`ASAP`, `Evening`, `Tomorrow Morning`). Admin delivery configuration (`/admin/delivery`, `/admin/delivery-zones*` gated by `delivery.manage`, granted to local development administrator) supports creating/updating zone names, fees (parsed with `KoboMoney`), windows, active status and sort order; changes are audited via existing `RecordCatalogAudit`.
+  - Delivery domain actions/queries (`CreateDeliveryZone`, `UpdateDeliveryZone`, `ListDeliveryZones`, `CalculateDeliveryFee`, `DeliveryZoneWindows`) keep fee/window rules server-side. Address validation (`DeliveryZones::all()`) and checkout fee quotes accept only active configured zones; `/api/v1/delivery-zones` and `POST /api/v1/delivery-fee` expose active zones and server-calculated fee snapshots for web/mobile/WhatsApp integrations. `GET /checkout` now passes active zones plus the authenticated server cart summary; the checkout UI uses server zone fees/quotes with no hard-coded fees (order placement remains a mock flow outside this unit).
+  - History safety: `CalculateDeliveryFee` returns a fee snapshot captured at quote time, so fee configuration changes only affect new quotes; future Order persistence must store `delivery_fee_kobo` snapshot (no orders table exists in this unit).
+  - Evidence: `php artisan test --compact tests/Feature/Delivery/DeliveryZoneTest.php` (pass, 5 tests / 83 assertions); `php artisan test --compact` (pass, 150 tests / 1480 assertions); `php artisan migrate --force` (local MySQL `2026_12_23_063802_create_delivery_zones_table` applied); `vendor/bin/pint --dirty --format agent` (pass); `npm run types:check` (pass); `npm run build` (pass).
+  - Unit 015 §7 remains unconfirmed as documented assumption: exact per-zone fees and delivery windows use configurable placeholders within the approved ₦1,000–₦2,500 fee range and project-overview windows; saved addresses are validated against active configured zone names.
 
 ## Next Up
 
-- Unit 015 per the revised plan (confirm its specification before starting); Unit 008 §7, Unit 010 §7, Unit 012 §7, Unit 013 §7 and Unit 014 §7 assumptions remain open for confirmation.
+- Unit 016 per the revised plan (confirm its specification before starting); Unit 008 §7, Unit 010 §7, Unit 012 §7, Unit 013 §7, Unit 014 §7 and Unit 015 §7 assumptions remain open for confirmation.
 
 ## Open Questions
 
@@ -124,6 +127,7 @@ Update this file after every meaningful implementation change.
 - Confirm whether customer web, admin, and mobile prototypes should remain in one workspace or split into separate visual canvases. (current assumption: one workspace)
 - Unit 008 §7: confirm exact product attributes, storage-condition choices and whether product-level pre-order eligibility is needed. Current implementation assumes `frozen`/`chilled`, `kg`/`piece`/`pack`, 2-decimal quantities and product-level `is_pre_order_eligible` (see `context/architecture.md` §3.5).
 - Unit 010 §7: confirm mandatory batch metadata fields, minimum stock threshold policy, and any unit-conversion rules. Current implementation assumes supplier name + received date are required; expiry/processing/freezing dates are optional metadata; quantities use the variation sale unit with 2-decimal precision and no cross-unit conversion; low stock is indicated when usable on-hand is <= 5.00 units (or 0 when out of stock) as a documented default until thresholds are configured.
+- Unit 015 §7: confirm exact per-zone fees, delivery windows, standard/express availability and zone/address validation approach. Current implementation seeds the eight initial Ibadan zones with configurable placeholder fees within the approved ₦1,000–₦2,500 range and `ASAP`/`Evening`/`Tomorrow Morning` windows, validates saved addresses and checkout quotes against active configured zone names, and calculates fees server-side at quote/order time as snapshots.
 
 ## Architecture Decisions
 

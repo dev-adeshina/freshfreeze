@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Catalog\ProductCategoryController as CatalogCate
 use App\Http\Controllers\Api\V1\Catalog\ProductController as CatalogProductController;
 use App\Http\Controllers\Api\V1\Customer\CustomerAddressController;
 use App\Http\Controllers\Api\V1\Customer\CustomerProfileController;
+use App\Http\Controllers\Api\V1\Delivery\DeliveryZoneController as ApiDeliveryZoneController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\Inventory\AvailabilityController;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +26,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     });
 
     Route::get('/inventory/availability', [AvailabilityController::class, 'index'])->name('inventory.availability');
+
+    Route::get('/delivery-zones', [ApiDeliveryZoneController::class, 'index'])->name('delivery-zones.index');
+    Route::post('/delivery-fee', [ApiDeliveryZoneController::class, 'quote'])->name('delivery-fee.quote');
 
     Route::prefix('auth')->name('auth.')->group(function (): void {
         Route::post('/customer/otp/request', [CustomerAuthController::class, 'requestOtp'])
