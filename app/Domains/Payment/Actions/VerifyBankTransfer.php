@@ -2,6 +2,7 @@
 
 namespace App\Domains\Payment\Actions;
 
+use App\Domains\Order\Actions\ConfirmVerifiedOrderPayment;
 use App\Domains\Payment\Enums\PaymentProvider;
 use App\Domains\Payment\Enums\PaymentStatus;
 use App\Domains\Payment\Models\PaymentTransaction;
@@ -13,9 +14,11 @@ use Illuminate\Validation\ValidationException;
 
 class VerifyBankTransfer
 {
+    public function __construct(private readonly ConfirmVerifiedOrderPayment $confirmVerifiedOrderPayment) {}
+
     /**
      * Manual, permissioned bank-transfer verification.
-     * Successful payment verification does not move fulfilment/order workflow state.
+     * Successful pre-order payment verification records payment and enables the shared order lifecycle.
      */
     public function handle(PaymentTransaction $transaction, User $actor, ?string $note = null): PaymentTransaction
     {
@@ -38,6 +41,8 @@ class VerifyBankTransfer
             }
 
             if ($locked->status === PaymentStatus::Success) {
+                $this->confirmVerifiedOrderPayment->handle($locked, $actor);
+
                 return $locked->load('audits.actor');
             }
 
@@ -66,6 +71,8 @@ class VerifyBankTransfer
                     'customer_reference' => $locked->customer_reference,
                 ],
             ]);
+
+            $this->confirmVerifiedOrderPayment->handle($locked, $actor);
 
             return $locked->refresh()->load('audits.actor', 'verifier');
         });

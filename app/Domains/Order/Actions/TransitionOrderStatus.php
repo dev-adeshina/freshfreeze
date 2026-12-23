@@ -17,15 +17,19 @@ class TransitionOrderStatus
 
     public function handle(Order $order, OrderStatus $nextStatus, User $actor): Order
     {
-        if (! $actor->hasPermission('orders.manage')) {
-            throw ValidationException::withMessages([
-                'actor' => 'You are not authorized to manage orders.',
-            ]);
-        }
-
         return DB::transaction(function () use ($order, $nextStatus, $actor): Order {
             $lockedOrder = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
             $currentStatus = $lockedOrder->status;
+            $canManageOrder = $actor->hasPermission('orders.manage');
+            $canAcceptReleasedPreOrder = $nextStatus === OrderStatus::Accepted
+                && $lockedOrder->is_pre_order
+                && $actor->hasPermission('orders.release-preorder');
+
+            if (! $canManageOrder && ! $canAcceptReleasedPreOrder) {
+                throw ValidationException::withMessages([
+                    'actor' => 'You are not authorized to manage orders.',
+                ]);
+            }
 
             if (! in_array($nextStatus, $currentStatus->allowedNextStatuses(), true)) {
                 throw ValidationException::withMessages([

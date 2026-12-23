@@ -17,6 +17,12 @@ use App\Domains\Inventory\Models\PreOrder;
 use App\Domains\Inventory\Models\PreOrderReleaseAudit;
 use App\Domains\Inventory\Queries\ListOutstandingPreOrders;
 use App\Domains\Inventory\Support\EnsureDefaultInventoryLocation;
+use App\Domains\Order\Enums\OrderStatus;
+use App\Domains\Order\Models\Order;
+use App\Domains\Order\Models\OrderItem;
+use App\Domains\Payment\Actions\VerifyBankTransfer;
+use App\Domains\Payment\Enums\PaymentStatus;
+use App\Domains\Payment\Models\PaymentTransaction;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
@@ -79,6 +85,55 @@ function preOrderStaff(string $permission = 'orders.release-preorder'): User
 
     return $staff->refresh();
 }
+
+test('verified payment queues linked pre-orders and final release accepts the order', function () {
+    $customer = User::factory()->customer()->create();
+    $variation = preOrderVariation();
+    preOrderBatch($variation, '8.00');
+    $preOrder = PreOrder::factory()->create([
+        'product_variation_id' => $variation->id,
+        'customer_id' => $customer->id,
+        'requested_quantity' => '3.00',
+    ]);
+    $order = Order::factory()->create([
+        'customer_id' => $customer->id,
+        'is_pre_order' => true,
+        'status' => OrderStatus::PendingPayment,
+    ]);
+    $order->items()->save(OrderItem::factory()->make([
+        'product_id' => $variation->product_id,
+        'product_variation_id' => $variation->id,
+        'pre_order_id' => $preOrder->id,
+        'is_pre_order' => true,
+        'requested_quantity' => '3.00',
+    ]));
+    $payment = PaymentTransaction::factory()->create([
+        'order_id' => $order->id,
+        'customer_id' => $customer->id,
+    ]);
+    $staff = preOrderStaff('payments.verify');
+    $releasePermission = Permission::query()->firstOrCreate(
+        ['slug' => 'orders.release-preorder'],
+        ['name' => 'Release pre-orders'],
+    );
+    $staff->roles()->firstOrFail()->permissions()->attach($releasePermission);
+
+    app(VerifyBankTransfer::class)->handle($payment, $staff);
+
+    expect($payment->refresh()->status)->toBe(PaymentStatus::Success)
+        ->and($order->refresh()->status)->toBe(OrderStatus::PaymentConfirmed)
+        ->and($preOrder->refresh()->status)->toBe(PreOrderStatus::AwaitingStock)
+        ->and($preOrder->paid_at)->not->toBeNull();
+
+    app(ReleasePreOrder::class)->handle($preOrder, $staff);
+
+    expect($preOrder->refresh()->status)->toBe(PreOrderStatus::Released)
+        ->and($order->refresh()->status)->toBe(OrderStatus::Accepted)
+        ->and($order->statusHistory()->pluck('to_status')->all())->toBe([
+            OrderStatus::PaymentConfirmed,
+            OrderStatus::Accepted,
+        ]);
+});
 
 test('only verified paid pre-orders enter the FIFO queue ordered by paid_at with id tie-breaking', function () {
     $chicken = preOrderVariation('Chicken');

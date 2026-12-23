@@ -2,6 +2,7 @@
 
 namespace App\Domains\Payment\Actions;
 
+use App\Domains\Order\Actions\ConfirmVerifiedOrderPayment;
 use App\Domains\Payment\Enums\PaymentProvider;
 use App\Domains\Payment\Enums\PaymentStatus;
 use App\Domains\Payment\Models\PaymentTransaction;
@@ -13,7 +14,10 @@ use Illuminate\Support\Facades\DB;
 
 class VerifyProviderPayment
 {
-    public function __construct(private readonly ResolvePaymentGateway $resolvePaymentGateway) {}
+    public function __construct(
+        private readonly ResolvePaymentGateway $resolvePaymentGateway,
+        private readonly ConfirmVerifiedOrderPayment $confirmVerifiedOrderPayment,
+    ) {}
 
     /**
      * Provider-verified server-side payment state transition (callback/webhook/manual retry). Idempotent.
@@ -46,6 +50,10 @@ class VerifyProviderPayment
             }
 
             if ($transaction->status === PaymentStatus::Success || $transaction->status === PaymentStatus::Failed) {
+                if ($transaction->status === PaymentStatus::Success) {
+                    $this->confirmVerifiedOrderPayment->handle($transaction, $actor);
+                }
+
                 return $transaction->load('audits.actor', 'verifier');
             }
 
@@ -89,6 +97,10 @@ class VerifyProviderPayment
                 'to_status' => $toStatus,
                 'metadata' => $auditMetadata,
             ]);
+
+            if ($transaction->status === PaymentStatus::Success) {
+                $this->confirmVerifiedOrderPayment->handle($transaction, $actor);
+            }
 
             return $transaction->refresh()->load('audits.actor', 'verifier');
         });

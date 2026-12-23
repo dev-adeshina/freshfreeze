@@ -1,6 +1,6 @@
 # Unit 023: Pre-order Fulfilment Integration
 
-- **Status:** Not started
+- **Status:** Complete
 - **Build order:** 23 of 40
 - **System boundary:** Pre-order-to-fulfilment boundary
 - **Visible result:** An administrator can release a fully available FIFO pre-order into the same normal fulfilment queue used by ordinary orders.
@@ -112,16 +112,18 @@ It must also demonstrate that previously completed dependencies remain intact an
 
 Before marking this unit complete:
 
-- [ ] Confirm every acceptance criterion has been demonstrated.
-- [ ] Run the relevant automated tests and record the result.
-- [ ] Confirm no unrelated files, domains or dependencies were changed.
-- [ ] Update `progress-tracker.md` with status, completion date and evidence.
-- [ ] Update the relevant project documentation if an approved implementation decision changed.
-- [ ] Record any unresolved issue as a blocker or decision; do not silently guess.
+- [x] Confirm every acceptance criterion has been demonstrated.
+- [x] Run the relevant automated tests and record the result.
+- [x] Confirm no unrelated files, domains or dependencies were changed.
+- [x] Update `progress-tracker.md` with status, completion date and evidence.
+- [x] Update the relevant project documentation for the approved integration decision.
+- [x] Record unresolved decisions as blockers; none remain for this unit.
 
 ## 7. Decisions to Confirm
 
 - Confirm the exact transition/status naming used for released pre-orders.
+
+**Resolved for this unit (2026-12-23):** verified payment advances the Order to `payment_confirmed` and records linked pre-order items as paid. Manual FIFO/full-quantity release remains permissioned by `orders.release-preorder`; the final release advances the Order to `accepted` and records the releasing administrator.
 
 Resolve only decisions that block this unit. Do not expand the unit to settle unrelated future questions. Where a decision remains open, preserve the boundary and document the assumption before proceeding.
 

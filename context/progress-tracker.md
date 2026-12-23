@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 022 — Order Fulfilment and Weighing (COMPLETE, 2026-12-23).
+- Unit 023 — Pre-order Fulfilment Integration (COMPLETE, 2026-12-23).
 
 ## In Progress
 
@@ -16,6 +16,11 @@ Update this file after every meaningful implementation change.
 
 ## Completed
 
+- Unit 023 — Pre-order Fulfilment Integration (COMPLETE, 2026-12-23).
+  - Dependencies Unit 012 and Unit 022 are complete. Existing FIFO/full-quantity release, payment, and shared fulfilment paths were preserved and integrated.
+  - Verified payment now advances linked pre-order orders to `payment_confirmed` and records linked pre-orders in the paid FIFO queue at the verified timestamp. Ordinary-order payment behavior remains unchanged.
+  - Manual release remains permissioned by `orders.release-preorder`, requires full available quantity and FIFO eligibility, and advances the linked order to `accepted` only after all pre-order items are released; status history records the releasing administrator.
+  - Evidence: focused inventory, fulfilment, payment, and order regressions (pass, 42 tests / 453 assertions); `php artisan test --compact` (pass, 191 tests / 1,926 assertions); `vendor/bin/pint --dirty --format agent` (pass); `npm run types:check` (pass); `npm run build` (pass; optional Fontaine optimization notice); `git diff --check` (pass).
 - Unit 022 — Order Fulfilment and Weighing (COMPLETE, 2026-12-23).
   - Dependencies Unit 010, Unit 011, and Unit 021 are complete and their inventory/order regression tests passed (34 tests / 478 assertions).
   - Confirmed measurement rule: use two decimal places in the order item's sale unit, with no conversion or tolerance; retain every staff measurement attempt and allow correction after a mismatch.

@@ -10,6 +10,11 @@ use App\Domains\Inventory\Models\PreOrder;
 use App\Domains\Inventory\Models\PreOrderReleaseAudit;
 use App\Domains\Inventory\Queries\ListInventoryAvailability;
 use App\Domains\Inventory\Support\InventoryQuantity;
+use App\Domains\Order\Actions\TransitionOrderStatus;
+use App\Domains\Order\Enums\OrderStatus;
+use App\Domains\Order\Models\Order;
+use App\Domains\Order\Models\OrderItem;
+use App\Domains\Payment\Enums\PaymentStatus;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +22,8 @@ use Illuminate\Validation\ValidationException;
 
 class ReleasePreOrder
 {
+    public function __construct(private readonly TransitionOrderStatus $transitionOrderStatus) {}
+
     /**
      * Manually release an eligible paid pre-order in full, recording the stock-check result.
      *
@@ -49,6 +56,11 @@ class ReleasePreOrder
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $linkedOrderItem = OrderItem::query()->where('pre_order_id', $preOrder->id)->first();
+            $linkedOrder = $linkedOrderItem === null
+                ? null
+                : Order::query()->whereKey($linkedOrderItem->order_id)->lockForUpdate()->firstOrFail();
+
             $locked = PreOrder::query()
                 ->whereKey($preOrder->id)
                 ->lockForUpdate()
@@ -60,6 +72,12 @@ class ReleasePreOrder
 
             if (! $locked->isEligibleForQueue()) {
                 return ['pre_order' => $locked, 'error' => 'Only a paid pre-order awaiting stock can be released.'];
+            }
+
+            if ($linkedOrder !== null
+                && ($linkedOrder->status !== OrderStatus::PaymentConfirmed
+                    || ! $linkedOrder->paymentTransactions()->where('status', PaymentStatus::Success->value)->exists())) {
+                return ['pre_order' => $locked, 'error' => 'The linked order must have verified payment before its pre-order can be released.'];
             }
 
             $hasOlderPreOrder = PreOrder::query()
@@ -129,6 +147,20 @@ class ReleasePreOrder
                 throw ValidationException::withMessages([
                     'pre_order' => 'This pre-order has already changed state.',
                 ]);
+            }
+
+            if ($linkedOrder !== null) {
+                $hasUnreleasedOrderItem = $linkedOrder->items()
+                    ->where('is_pre_order', true)
+                    ->where(function ($query): void {
+                        $query->whereDoesntHave('preOrder')
+                            ->orWhereHas('preOrder', fn ($preOrders) => $preOrders->where('status', '!=', PreOrderStatus::Released->value));
+                    })
+                    ->exists();
+
+                if (! $hasUnreleasedOrderItem) {
+                    $this->transitionOrderStatus->handle($linkedOrder, OrderStatus::Accepted, $actor);
+                }
             }
 
             return ['pre_order' => $locked->refresh(), 'error' => null];
