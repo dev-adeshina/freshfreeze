@@ -5,6 +5,7 @@ export interface CatalogCategory {
   description: string | null;
   is_active: boolean;
   sort_order: number;
+  published_products_count?: number;
   created_at?: string | null;
   updated_at?: string | null;
 }
@@ -28,6 +29,10 @@ export interface CatalogVariation {
   is_active: boolean;
   sort_order: number;
   price?: CatalogPrice | null;
+  usable_on_hand?: string;
+  reserved_quantity?: string;
+  available_quantity?: string;
+  in_stock?: boolean;
   created_at?: string | null;
   updated_at?: string | null;
 }

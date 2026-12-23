@@ -1,7 +1,23 @@
 import { Head, Link } from '@inertiajs/react';
+import * as catalogActions from '@/actions/App/Http/Controllers/Customer/CatalogController';
 import PublicLayout from '../../layouts/PublicLayout';
-import { Badge } from '../../components/ui-system';
-import { categories, formatNaira, products, testimonials } from '../../data/customer/catalog';
+import { Alert, Badge, EmptyState } from '../../components/ui-system';
+const testimonials = [
+  { name: 'Amina O.', area: 'Bodija, Ibadan', quote: 'The chicken was clean, properly cut, and still cold when it arrived. Ordering was straightforward.', rating: 5 },
+  { name: 'Tunde A.', area: 'Akobo, Ibadan', quote: 'I like that I can pick the exact cut and quantity. Delivery was faster than I expected.', rating: 5 },
+  { name: 'Chidinma E.', area: 'Ring Road, Ibadan', quote: 'Good packaging and the meat quality is consistent. Fresh Freeze is now my go-to.', rating: 4 },
+];
+
+function formatNairaFallback(kobo: number): string {
+  return `₦${(kobo / 100).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+import type { CatalogCategory, CatalogProduct } from '../../types';
+
+interface HomeProps {
+  featuredProducts?: CatalogProduct[];
+  categories?: CatalogCategory[];
+  catalogError?: string | null;
+}
 
 function SectionTitle({ eyebrow, title, text, center }: { eyebrow?: string; title: string; text?: string; center?: boolean }) {
   return (
@@ -13,7 +29,18 @@ function SectionTitle({ eyebrow, title, text, center }: { eyebrow?: string; titl
   );
 }
 
-export default function Home() {
+function availabilityFor(product: CatalogProduct): { label: string; tone: 'success' | 'danger' | 'warning' | 'neutral' } {
+  const variations = product.variations ?? [];
+  if (variations.some((v) => v.in_stock === true)) return { label: 'In stock', tone: 'success' };
+  if (product.is_pre_order_eligible) return { label: 'Pre-order', tone: 'warning' };
+  if (variations.some((v) => v.in_stock === false)) return { label: 'Unavailable', tone: 'danger' };
+  return { label: 'Availability unavailable', tone: 'neutral' };
+}
+
+export default function Home({ featuredProducts = [], categories = [], catalogError = null }: HomeProps) {
+  const featured = featuredProducts[0];
+  const featuredPrice = featured?.lowest_price?.formatted ?? formatNairaFallback(650000);
+
   return (
     <PublicLayout>
       <Head title="FRESH FREEZE | Fresh frozen proteins in Ibadan" />
@@ -30,7 +57,7 @@ export default function Home() {
               Order premium beef, chicken, turkey, and fish in exact quantities. Clean cuts, transparent pricing in Naira, and reliable delivery across Ibadan.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Link href="/shop" className="inline-flex items-center rounded-[12px] bg-[var(--color-brand-600)] px-6 py-3 text-sm font-semibold text-white shadow-[var(--shadow-brand)] hover:bg-[var(--color-brand-700)]">Shop proteins</Link>
+              <Link href={catalogActions.index.url()} className="inline-flex items-center rounded-[12px] bg-[var(--color-brand-600)] px-6 py-3 text-sm font-semibold text-white shadow-[var(--shadow-brand)] hover:bg-[var(--color-brand-700)]">Shop proteins</Link>
               <Link href="/track-order" className="inline-flex items-center rounded-[12px] border border-[var(--color-border-strong)] bg-white px-6 py-3 text-sm font-semibold text-[var(--color-text-primary)] hover:border-[var(--color-border-brand)] hover:text-[var(--color-brand-700)]">Track an order</Link>
             </div>
             <div className="mt-8 flex flex-wrap gap-6 text-sm text-[var(--color-text-secondary)]">
@@ -46,8 +73,8 @@ export default function Home() {
               <img src="https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=1200&q=80" alt="Premium frozen beef cuts prepared for delivery" className="h-[320px] w-full rounded-[22px] object-cover sm:h-[420px]" />
               <div className="absolute top-8 left-8 rounded-[16px] border border-[var(--color-border)] bg-white/95 px-4 py-3 shadow-[var(--shadow-md)] animate-floaty">
                 <p className="text-xs text-[var(--color-text-muted)]">Today&apos;s pick</p>
-                <p className="font-semibold text-[var(--color-text-primary)]">Beef Boneless</p>
-                <p className="text-sm font-bold text-[var(--color-text-price)]">{formatNaira(6500)}/kg</p>
+                <p className="font-semibold text-[var(--color-text-primary)]">{featured?.name ?? 'Beef Boneless'}</p>
+                <p className="text-sm font-bold text-[var(--color-text-price)]">{featuredPrice}{featured?.lowest_price ? ' / unit' : '/kg'}</p>
               </div>
               <div className="absolute right-8 bottom-8 rounded-[16px] bg-[var(--color-brand-950)] px-4 py-3 text-white shadow-[var(--shadow-lg)]">
                 <p className="text-xs text-white/70">Delivery ETA</p>
@@ -61,61 +88,67 @@ export default function Home() {
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="flex items-end justify-between gap-4">
           <SectionTitle eyebrow="Shop by category" title="Quality proteins for every meal" text="Browse our core categories. Every item is handled with cold-chain care." />
-          <Link href="/shop" className="hidden text-sm font-semibold text-[var(--color-brand-600)] hover:text-[var(--color-brand-700)] sm:inline-flex">View all →</Link>
+          <Link href={catalogActions.index.url()} className="hidden text-sm font-semibold text-[var(--color-brand-600)] hover:text-[var(--color-brand-700)] sm:inline-flex">View all →</Link>
         </div>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {categories.map((c) => (
-            <Link key={c.id} href={`/shop?category=${c.id}`} className="group rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-white p-5 shadow-[var(--shadow-sm)] transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]">
-              <div className="flex items-start justify-between">
-                <div className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-[var(--color-brand-50)] text-2xl">{c.icon}</div>
-                <span className="rounded-full bg-[var(--color-surface-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--color-text-muted)]">{c.count} items</span>
-              </div>
-              <h3 className="mt-4 text-lg font-semibold text-[var(--color-text-primary)]">{c.name}</h3>
-              <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{c.description}</p>
-              <p className="mt-4 text-sm font-medium text-[var(--color-brand-600)]">Browse {c.name.toLowerCase()} →</p>
-            </Link>
-          ))}
-        </div>
+        {catalogError && <div className="mt-6"><Alert tone="danger" title="Could not load catalogue">{catalogError}</Alert></div>}
+        {categories.length === 0 && !catalogError ? (
+          <div className="mt-8"><EmptyState icon="▤" title="Categories coming soon" description="Published categories will appear here when they are available." /></div>
+        ) : (
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {categories.map((c) => (
+              <Link key={c.id} href={catalogActions.index.url({ query: { category: c.slug } })} className="group rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-white p-5 shadow-[var(--shadow-sm)] transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]">
+                <div className="flex items-start justify-between">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-[var(--color-brand-50)] text-xl text-[var(--color-brand-700)]">▣</div>
+                  <span className="rounded-full bg-[var(--color-surface-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--color-text-muted)]">{c.published_products_count ?? 0} items</span>
+                </div>
+                <h3 className="mt-4 text-lg font-semibold text-[var(--color-text-primary)]">{c.name}</h3>
+                <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{c.description || 'Browse available products in this category.'}</p>
+                <p className="mt-4 text-sm font-medium text-[var(--color-brand-600)]">Browse {c.name.toLowerCase()} →</p>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="bg-[var(--color-background-soft)] py-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex items-end justify-between gap-4">
-            <SectionTitle eyebrow="Popular picks" title="Customer favourites" text="Realistic mock products with Naira pricing and Ibadan-ready delivery." />
-            <Link href="/shop" className="hidden text-sm font-semibold text-[var(--color-brand-600)] sm:inline-flex">Shop all →</Link>
+            <SectionTitle eyebrow="Popular picks" title="Customer favourites" text="Published products with current prices and availability." />
+            <Link href={catalogActions.index.url()} className="hidden text-sm font-semibold text-[var(--color-brand-600)] sm:inline-flex">Shop all →</Link>
           </div>
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {products.slice(0, 4).map((p) => (
-              <div key={p.id} className="group overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-white shadow-[var(--shadow-sm)] transition hover:shadow-[var(--shadow-md)]">
-                <Link href={`/products/${p.id}`} className="block">
-                  <div className="relative">
-                    <img src={p.image} alt={p.name} className="h-48 w-full object-cover transition duration-300 group-hover:scale-[1.02]" loading="lazy" />
-                    <div className="absolute top-3 left-3 flex gap-2">
-                      {p.frozen && <Badge tone="ice">❄ Frozen</Badge>}
-                      {!p.inStock && <Badge tone="danger">Out of stock</Badge>}
+          {featuredProducts.length === 0 && !catalogError ? (
+            <div className="mt-8"><EmptyState icon="🧊" title="Products coming soon" description="Published products will appear here when they are available." action={<Link href={catalogActions.index.url()} className="inline-flex items-center rounded-[10px] bg-[var(--color-brand-600)] px-4 py-2.5 text-sm font-semibold text-white">Browse shop</Link>} /></div>
+          ) : (
+            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {featuredProducts.slice(0, 4).map((p) => {
+                const availability = availabilityFor(p);
+                return (
+                  <div key={p.id} className="group overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-white shadow-[var(--shadow-sm)] transition hover:shadow-[var(--shadow-md)]">
+                    <Link href={catalogActions.show.url(p.slug)} className="block">
+                      <div className="relative flex h-48 items-center justify-center bg-[var(--color-surface-soft)]">
+                        {p.image_url ? <img src={p.image_url} alt={p.name} className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]" loading="lazy" /> : <span className="text-3xl text-[var(--color-text-muted)]">▤</span>}
+                        <div className="absolute top-3 left-3 flex gap-2">
+                          <Badge tone="ice">{p.storage_condition_label}</Badge>
+                          <Badge tone={availability.tone}>{availability.label}</Badge>
+                        </div>
+                      </div>
+                    </Link>
+                    <div className="p-4">
+                      <p className="text-xs text-[var(--color-text-muted)]">{p.category?.name ?? 'Catalogue'}</p>
+                      <Link href={catalogActions.show.url(p.slug)} className="mt-1 block font-semibold text-[var(--color-text-primary)] hover:text-[var(--color-brand-700)]">{p.name}</Link>
+                      <div className="mt-3 flex items-baseline gap-2">
+                        <span className="text-lg font-bold text-[var(--color-text-price)]">{p.lowest_price?.formatted ?? 'Price unavailable'}</span>
+                        {p.lowest_price && <span className="text-xs text-[var(--color-text-muted)]">/ unit</span>}
+                      </div>
+                      <div className="mt-4 flex gap-2">
+                        <Link href={catalogActions.show.url(p.slug)} className="inline-flex flex-1 items-center justify-center rounded-[10px] bg-[var(--color-brand-600)] px-3 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-brand-700)]">View product</Link>
+                      </div>
                     </div>
                   </div>
-                </Link>
-                <div className="p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-xs capitalize text-[var(--color-text-muted)]">{p.category}</p>
-                      <Link href={`/products/${p.id}`} className="mt-1 block font-semibold text-[var(--color-text-primary)] hover:text-[var(--color-brand-700)]">{p.name}</Link>
-                    </div>
-                    <p className="text-xs text-[var(--color-text-muted)]">★ {p.rating}</p>
-                  </div>
-                  <div className="mt-3 flex items-baseline gap-2">
-                    <span className="text-lg font-bold text-[var(--color-text-price)]">{formatNaira(p.pricePerKg)}</span>
-                    <span className="text-xs text-[var(--color-text-muted)]">/{p.unitLabel}</span>
-                    {p.originalPrice && <span className="text-xs text-[var(--color-price-original)] line-through">{formatNaira(p.originalPrice)}</span>}
-                  </div>
-                  <div className="mt-4 flex gap-2">
-                    <Link href={`/products/${p.id}`} className="inline-flex flex-1 items-center justify-center rounded-[10px] bg-[var(--color-brand-600)] px-3 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-brand-700)]">View product</Link>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
 
@@ -123,7 +156,7 @@ export default function Home() {
         <SectionTitle eyebrow="How it works" title="From freezer to your doorstep" text="A simple, trustworthy flow built for busy homes and food businesses in Ibadan." center />
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           {[
-            { step: '01', title: 'Choose your protein', text: 'Browse categories, pick your cut, and select the exact quantity you need in kilograms.', icon: '🛒' },
+            { step: '01', title: 'Choose your protein', text: 'Browse categories, pick your cut, and select the exact quantity you need.', icon: '🛒' },
             { step: '02', title: 'We weigh & pack', text: 'Our team portions accurately, packs hygienically, and keeps your order cold-chain safe.', icon: '⚖️' },
             { step: '03', title: 'Fast Ibadan delivery', text: 'Track your order status and receive your proteins at your doorstep, fresh-frozen.', icon: '🚚' },
           ].map((s) => (
@@ -146,7 +179,7 @@ export default function Home() {
             <h2 className="mt-3 font-[family-name:var(--font-heading)] text-3xl font-bold tracking-tight sm:text-4xl">Quality you can see. Quantity you can trust.</h2>
             <p className="mt-4 max-w-xl text-sm leading-7 text-white/80 sm:text-base">FRESH FREEZE serves Ibadan households and food businesses with transparent pricing, hygienic handling, and dependable delivery. No guesswork — just the exact protein you ordered.</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/shop" className="rounded-[12px] bg-white px-5 py-3 text-sm font-semibold text-[var(--color-brand-800)] hover:bg-[var(--color-brand-50)]">Start shopping</Link>
+              <Link href={catalogActions.index.url()} className="rounded-[12px] bg-white px-5 py-3 text-sm font-semibold text-[var(--color-brand-800)] hover:bg-[var(--color-brand-50)]">Start shopping</Link>
               <Link href="/about" className="rounded-[12px] border border-white/30 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10">Learn about us</Link>
             </div>
           </div>

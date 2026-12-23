@@ -11,19 +11,50 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
+use Throwable;
 
 class CatalogController
 {
+    public function home(ListPublicProducts $listPublicProducts, ListProductCategories $listProductCategories): InertiaResponse
+    {
+        $error = null;
+        $products = [];
+        $categories = [];
+
+        try {
+            $products = ProductResource::collection($listPublicProducts->handle(null, null, 8))->resolve();
+            $categories = ProductCategoryResource::collection($listProductCategories->handle(onlyActive: true))->resolve();
+        } catch (Throwable) {
+            $error = 'Products could not be loaded right now. Please try again.';
+        }
+
+        return Inertia::render('customer/Home', [
+            'featuredProducts' => $products,
+            'categories' => $categories,
+            'catalogError' => $error,
+        ]);
+    }
+
     public function index(Request $request, ListPublicProducts $listPublicProducts, ListProductCategories $listProductCategories): InertiaResponse
     {
         $category = $request->string('category')->toString() ?: null;
         $search = $request->string('q')->toString() ?: null;
-        $products = $listPublicProducts->handle($category, $search);
+        $error = null;
+        $products = [];
+        $categories = [];
+
+        try {
+            $products = ProductResource::collection($listPublicProducts->handle($category, $search))->resolve();
+            $categories = ProductCategoryResource::collection($listProductCategories->handle(onlyActive: true))->resolve();
+        } catch (Throwable) {
+            $error = 'Products could not be loaded right now. Please refresh or try again.';
+        }
 
         return Inertia::render('customer/Catalogue', [
-            'products' => ProductResource::collection($products)->resolve(),
-            'categories' => ProductCategoryResource::collection($listProductCategories->handle(onlyActive: true))->resolve(),
+            'products' => $products,
+            'categories' => $categories,
             'filters' => ['q' => $search, 'category' => $category],
+            'catalogError' => $error,
         ]);
     }
 
@@ -32,11 +63,17 @@ class CatalogController
         try {
             $resolved = $findPublicProduct->handle($product);
         } catch (ModelNotFoundException) {
-            return Inertia::render('customer/ProductDetail', ['product' => null]);
+            return Inertia::render('customer/ProductDetail', ['product' => null, 'catalogError' => null]);
+        } catch (Throwable) {
+            return Inertia::render('customer/ProductDetail', [
+                'product' => null,
+                'catalogError' => 'This product could not be loaded right now. Please try again.',
+            ]);
         }
 
         return Inertia::render('customer/ProductDetail', [
             'product' => (new ProductResource($resolved))->resolve(),
+            'catalogError' => null,
         ]);
     }
 }

@@ -22,7 +22,7 @@ use Inertia\Inertia;
 | Customer web foundation
 |--------------------------------------------------------------------------
 */
-Route::inertia('/', 'customer/Home')->name('home');
+Route::get('/', [CustomerCatalogController::class, 'home'])->name('home');
 Route::inertia('/about', 'customer/About')->name('about');
 Route::inertia('/contact', 'customer/Contact')->name('contact');
 Route::inertia('/privacy-policy', 'customer/PrivacyPolicy')->name('privacy');

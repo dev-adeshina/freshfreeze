@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 012 implemented and verified: paid pre-orders enter a FIFO queue by verified `paid_at` (id tie-breaker), admin review shows requested vs usable/reserved/available stock, and only authorized manual full-quantity releases deduct stock with auditable stock-check records. Unit 012 §7 FIFO key remains a documented assumption (spec default).
+- Unit 013 implemented and verified: customer home/shop/product pages render live published catalogue data with search/category filters, variation/unit/price selection, truthful availability/pre-order states, and safe empty/error handling.
 
 ## Completed
 
@@ -94,13 +94,19 @@ Update this file after every meaningful implementation change.
   - Evidence: `php artisan test --compact tests/Feature/Inventory/PreOrderManagementTest.php` (pass, 6 tests / 130 assertions; FIFO/paid-only queue, payment-verification idempotency, FIFO release + full-quantity gate + audit/movement, partial-receipt no-auto-release + insufficient audit then manual release after receipt, permission/active-staff enforcement, concurrent review-vs-stock-change release/deduction race), `php artisan test --compact tests/Feature/Inventory/PreOrderManagementTest.php tests/Feature/Inventory/InventoryReservationTest.php tests/Feature/Inventory/InventoryManagementTest.php` (pass, 23 tests / 285 assertions), `php artisan test --compact` (pass, 135 tests / 1132 assertions), `vendor/bin/pint --dirty --format agent` (pass), `npm run types:check` (pass), `npm run build` (pass), `php artisan migrate --force` on local MySQL (pass, `2026_12_22_222104_create_pre_order_tables`).
   - Unit 012 §7 remains unconfirmed as documented assumption: FIFO uses verified `paid_at` (spec default) with `id` tie-breaker; confirm before order/payment integration makes a different payment-confirmation timestamp authoritative.
 
+- Unit 013 — Customer Catalogue Experience (COMPLETE, 2026-12-23)
+  - Customer web catalogue connected to live backend data (no mock catalogue data). `GET /` now provides featured published products and active categories via `CatalogController::home`; `/shop` and `/products/{product}` continue using backend catalogue/pricing/availability resources/queries.
+  - Home shows live category and featured-product sections with truthful availability badges and safe empty/error states. Shop supports backend search (`q`) and category filter, preserves filters in URL, shows loading/empty/API-error states, and displays published products with current price and availability/pre-order distinction. Product detail shows live variation selection, unit/quantity rules, current price, and current availability/pre-order state; storage condition is handling-only (no fabricated freshness/temperature claims). Cart/checkout remains out of scope (purchase action disabled with explicit note).
+  - Evidence: `npm run types:check` (pass); `vendor/bin/pint --dirty --format agent` (pass); `npm run build` (pass); `php artisan test --compact tests/Feature/CustomerCatalogueExperienceTest.php` (pass, 4 tests / 164 assertions); `php artisan test --compact tests/Feature/CustomerFoundationTest.php tests/Feature/Catalog/CatalogManagementTest.php` (pass, 37 tests / 294 assertions); `php artisan test --compact` (pass, 139 tests / 1296 assertions).
+  - Unit 013 §7 remains unconfirmed: search is limited to name/description plus category filter; no additional sort/filter options added.
+
 ## In Progress
 
 - None.
 
 ## Next Up
 
-- Unit 013 per the revised plan (confirm its specification before starting); Unit 008 §7, Unit 010 §7 and Unit 012 §7 assumptions remain open for confirmation.
+- Unit 014 per the revised plan (confirm its specification before starting); Unit 008 §7, Unit 010 §7 and Unit 012 §7 assumptions remain open for confirmation; Unit 013 §7 search/sort scope remains unconfirmed (current implementation: name/description search + category filter only).
 
 ## Open Questions
 
