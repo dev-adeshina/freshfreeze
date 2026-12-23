@@ -15,6 +15,7 @@ test('admin routes render their Inertia pages for authenticated staff', function
     ['/admin/products', 'admin/Products'],
     ['/admin/inventory', 'admin/Inventory'],
     ['/admin/orders', 'admin/Orders'],
+    ['/admin/pre-orders', 'admin/PreOrders'],
     ['/admin/fulfilment', 'admin/Fulfilment'],
     ['/admin/delivery', 'admin/Delivery'],
     ['/admin/payments', 'admin/Payments'],

@@ -55,7 +55,7 @@ class ResolveDevelopmentAdmin
     }
 
     /**
-     * Give the local-only admin the catalogue and pricing permissions needed to exercise admin flows.
+     * Give the local-only admin the catalogue, pricing, inventory and pre-order permissions needed to exercise admin flows.
      */
     private function grantDevelopmentPermissions(User $user): void
     {
@@ -71,6 +71,10 @@ class ResolveDevelopmentAdmin
             Permission::query()->firstOrCreate(
                 ['slug' => 'inventory.manage'],
                 ['name' => 'Manage inventory'],
+            ),
+            Permission::query()->firstOrCreate(
+                ['slug' => 'orders.release-preorder'],
+                ['name' => 'Release pre-orders'],
             ),
         ];
 

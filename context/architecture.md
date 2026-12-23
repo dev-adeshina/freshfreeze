@@ -281,6 +281,16 @@ Availability is exposed additively on catalogue variations (`usable_on_hand`, `r
 
 **Approved Unit 011 §7 decision (2026-12-22):** stock is reserved at payment (via `ReserveInventoryForPayment`), not when a checkout begins; no reservation/payment timeout policy is enforced yet, so `expires_at` remains `null`. Optional `expires_at` and the expiry actions remain available for when a timeout is approved; no expiry duration is hard-coded.
 
+### 3.8 Implemented pre-order queue and manual release (Unit 012)
+
+Paid pre-orders are represented by `pre_orders` with a status separate from ordinary in-stock fulfilment (`awaiting_payment` → `awaiting_stock` after verified payment → `released`). Only rows with `status=awaiting_stock` and a non-null verified `paid_at` enter the outstanding FIFO queue. `RecordPaidPreOrder` is the idempotent payment-verification boundary that stamps `paid_at` and moves an unpaid pre-order into the queue; no order/payment domain implementation exists yet, so callers (future Unit 019/020 flow) will supply the verified payment timestamp.
+
+The admin pre-order queue (`GET /admin/pre-orders`) lists outstanding paid pre-orders ordered by `paid_at` ascending with `id` as the deterministic tie-breaker. Each row shows the requested quantity and current usable stock for the relevant variation (`usable_on_hand`, `reserved_quantity`, `available_quantity` from `ListInventoryAvailability`), and flags rows blocked by an older paid pre-order for the same variation. Stock receipt never auto-releases pre-orders; partially received stock remains in general inventory.
+
+Manual release (`POST /admin/pre-orders/{preOrder}/release`, `orders.release-preorder` permission) is performed by `ReleasePreOrder`. It locks the variation row, rejects non-eligible/unpaid/already-released rows, enforces FIFO priority per variation, re-checks current available stock from the database at release time, and releases only when the full requested quantity is available. A successful release deducts usable batch stock via `DeductUsableStock` and appends an immutable `pre_order_released` movement (`reference_type` = pre-order). Every manual release attempt records a `pre_order_release_audits` row with administrator, timestamp, requested quantity, stock snapshot (`usable_on_hand`/`reserved_quantity`/`available_quantity`) and outcome (`released` or `insufficient_stock`); insufficient attempts do not mutate stock or pre-order status.
+
+**Unresolved Unit 012 §7 decision (implemented as documented assumption, not approved):** FIFO ordering uses the verified `paid_at` timestamp as the definitive key (spec-proposed default), with `id` as tie-breaker. Confirm before order/payment integration makes a different payment-confirmation timestamp authoritative.
+
 ---
 
 ## 4. Technology Stack

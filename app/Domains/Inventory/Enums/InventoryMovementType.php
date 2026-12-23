@@ -10,6 +10,7 @@ enum InventoryMovementType: string
     case Damaged = 'damaged';
     case Expired = 'expired';
     case ReservationConfirmed = 'reservation_confirmed';
+    case PreOrderReleased = 'pre_order_released';
 
     public function label(): string
     {
@@ -20,6 +21,7 @@ enum InventoryMovementType: string
             self::Damaged => 'Damaged / spoiled',
             self::Expired => 'Expired',
             self::ReservationConfirmed => 'Reservation confirmed',
+            self::PreOrderReleased => 'Pre-order released',
         };
     }
 
@@ -27,7 +29,11 @@ enum InventoryMovementType: string
     {
         return match ($this) {
             self::Received, self::AdjustmentIncrease => 1,
-            self::AdjustmentDecrease, self::Damaged, self::Expired, self::ReservationConfirmed => -1,
+            self::AdjustmentDecrease,
+            self::Damaged,
+            self::Expired,
+            self::ReservationConfirmed,
+            self::PreOrderReleased => -1,
         };
     }
 
@@ -44,7 +50,8 @@ enum InventoryMovementType: string
             self::Damaged,
             self::Expired => true,
             self::Received,
-            self::ReservationConfirmed => false,
+            self::ReservationConfirmed,
+            self::PreOrderReleased => false,
         };
     }
 }

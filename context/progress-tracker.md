@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 011 implemented and verified: database-authoritative usable/reserved/available quantities, concurrency-safe payment-time reservations with confirm/release/expiry states and availability checks exposed to catalogue/checkout APIs.
+- Unit 012 implemented and verified: paid pre-orders enter a FIFO queue by verified `paid_at` (id tie-breaker), admin review shows requested vs usable/reserved/available stock, and only authorized manual full-quantity releases deduct stock with auditable stock-check records. Unit 012 §7 FIFO key remains a documented assumption (spec default).
 
 ## Completed
 
@@ -87,13 +87,20 @@ Update this file after every meaningful implementation change.
   - Evidence: `php artisan test --compact tests/Feature/Inventory/InventoryReservationTest.php` (pass, 11 tests / 73 assertions including a two-process competing-reservation concurrency test and a no-timeout payment-time reservation test), `php artisan test --compact` (pass, 128 tests / 994 assertions), `vendor/bin/pint --dirty --format agent` (pass), `npm run types:check` (pass), `npm run build` (pass), `php artisan migrate --force` on local MySQL (pass), rollback/re-apply migration check on a fresh SQLite file (pass), two-process MySQL concurrency smoke check (pass: 1 reserved, 1 rejected, 6.00 reserved).
   - Unit 011 §7 confirmed 2026-12-22: stock is reserved at payment, with no reservation/payment timeout policy yet (`expires_at` remains null); recorded as an approved decision in `context/architecture.md` §3.7.
 
+- Unit 012 — Pre-order Inventory Management (COMPLETE, 2026-12-23)
+  - Paid pre-orders represented by `pre_orders` (`awaiting_payment`/`awaiting_stock`/`released`) with nullable `paid_at`; only verified paid rows (`awaiting_stock` + `paid_at`) enter the FIFO queue. `RecordPaidPreOrder` is the idempotent payment-verification boundary for future order/payment integration.
+  - Admin queue (`GET /admin/pre-orders`) shows outstanding paid pre-orders ordered by `paid_at` then `id`, with requested quantity and live `usable_on_hand`/`reserved_quantity`/`available_quantity` (from `ListInventoryAvailability`) and FIFO/older-order blocking per variation. Manual release (`POST /admin/pre-orders/{preOrder}/release`, `orders.release-preorder`, active staff) re-checks availability under the variation row lock, enforces FIFO per variation, releases only the full requested quantity, deducts usable stock via shared `DeductUsableStock` (immutable `pre_order_released` movement), and records every attempt in `pre_order_release_audits` (administrator, timestamp, requested/stock snapshot, outcome). Partial receipts remain in general inventory and never auto-release.
+  - Added `orders.release-preorder` permission to local dev admin provisioning; admin nav includes Pre-orders. No cart/order/payment domain or auto-reservation/auto-release logic was added.
+  - Evidence: `php artisan test --compact tests/Feature/Inventory/PreOrderManagementTest.php` (pass, 6 tests / 130 assertions; FIFO/paid-only queue, payment-verification idempotency, FIFO release + full-quantity gate + audit/movement, partial-receipt no-auto-release + insufficient audit then manual release after receipt, permission/active-staff enforcement, concurrent review-vs-stock-change release/deduction race), `php artisan test --compact tests/Feature/Inventory/PreOrderManagementTest.php tests/Feature/Inventory/InventoryReservationTest.php tests/Feature/Inventory/InventoryManagementTest.php` (pass, 23 tests / 285 assertions), `php artisan test --compact` (pass, 135 tests / 1132 assertions), `vendor/bin/pint --dirty --format agent` (pass), `npm run types:check` (pass), `npm run build` (pass), `php artisan migrate --force` on local MySQL (pass, `2026_12_22_222104_create_pre_order_tables`).
+  - Unit 012 §7 remains unconfirmed as documented assumption: FIFO uses verified `paid_at` (spec default) with `id` tie-breaker; confirm before order/payment integration makes a different payment-confirmation timestamp authoritative.
+
 ## In Progress
 
 - None.
 
 ## Next Up
 
-- Unit 012 per the revised plan (confirm its specification before starting); Unit 008 §7 and Unit 010 §7 assumptions remain open for confirmation.
+- Unit 013 per the revised plan (confirm its specification before starting); Unit 008 §7, Unit 010 §7 and Unit 012 §7 assumptions remain open for confirmation.
 
 ## Open Questions
 

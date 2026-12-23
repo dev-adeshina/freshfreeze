@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\Catalog\ProductCategoryController as AdminProductCategoryController;
 use App\Http\Controllers\Admin\Catalog\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\Inventory\InventoryBatchController;
+use App\Http\Controllers\Admin\Inventory\PreOrderController;
 use App\Http\Controllers\Admin\Pricing\VariationPriceController as AdminVariationPriceController;
 use App\Http\Controllers\Admin\StaffRoleController;
 use App\Http\Controllers\Auth\CustomerAuthController;
@@ -137,6 +138,11 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             ->whereNumber('batch')
             ->middleware('permission:inventory.manage')
             ->name('inventory.batches.adjustments.store');
+        Route::get('/pre-orders', [PreOrderController::class, 'index'])->name('pre-orders');
+        Route::post('/pre-orders/{preOrder}/release', [PreOrderController::class, 'release'])
+            ->whereNumber('preOrder')
+            ->middleware('permission:orders.release-preorder')
+            ->name('pre-orders.release');
         Route::inertia('/orders', 'admin/Orders')->name('orders');
         Route::inertia('/fulfilment', 'admin/Fulfilment')->name('fulfilment');
         Route::inertia('/delivery', 'admin/Delivery')->name('delivery');

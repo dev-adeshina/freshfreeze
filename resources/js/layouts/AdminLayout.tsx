@@ -21,6 +21,7 @@ export const adminNavigation: Array<{ section: string; items: AdminNavItem[] }> 
     section: 'Operations',
     items: [
       { label: 'Orders', href: '/admin/orders' },
+      { label: 'Pre-orders', href: '/admin/pre-orders', hint: 'FIFO queue' },
       { label: 'Fulfilment', href: '/admin/fulfilment' },
       { label: 'Delivery', href: '/admin/delivery' },
     ],
