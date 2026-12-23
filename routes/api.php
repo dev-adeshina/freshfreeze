@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\Customer\CustomerProfileController;
 use App\Http\Controllers\Api\V1\Delivery\DeliveryZoneController as ApiDeliveryZoneController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\Inventory\AvailabilityController;
+use App\Http\Controllers\Api\V1\Order\OrderController as ApiOrderController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function (): void {
@@ -75,5 +76,13 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 ->whereNumber('cartItem')
                 ->name('cart.items.destroy');
             Route::post('/cart/validate', [CartController::class, 'validateCart'])->name('cart.validate');
+
+            Route::prefix('orders')->name('orders.')->group(function (): void {
+                Route::get('/', [ApiOrderController::class, 'index'])->name('index');
+                Route::post('/', [ApiOrderController::class, 'store'])->name('store');
+                Route::get('/{order}', [ApiOrderController::class, 'show'])
+                    ->whereNumber('order')
+                    ->name('show');
+            });
         });
 });

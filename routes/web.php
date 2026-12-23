@@ -17,6 +17,7 @@ use App\Http\Controllers\Customer\CheckoutController;
 use App\Http\Controllers\Customer\CustomerAddressController as CustomerWebAddressController;
 use App\Http\Controllers\Customer\CustomerProfileController as CustomerWebProfileController;
 use App\Http\Controllers\Customer\CustomerProfilePageController;
+use App\Http\Controllers\Customer\OrderController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -47,7 +48,10 @@ Route::middleware(['auth:web', 'account.type:customer'])->group(function (): voi
     Route::post('/cart/validate', [CartController::class, 'validateCart'])->name('cart.validate');
 });
 Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout');
-Route::inertia('/order-confirmation', 'customer/OrderConfirmation')->name('confirmation');
+Route::post('/checkout', [OrderController::class, 'store'])
+    ->middleware(['auth:web', 'account.type:customer'])
+    ->name('checkout.store');
+Route::get('/order-confirmation', [OrderController::class, 'confirmation'])->name('confirmation');
 Route::get('/account', [CustomerProfilePageController::class, 'show'])->name('account');
 Route::get('/profile', [CustomerProfilePageController::class, 'show'])->name('profile');
 Route::inertia('/orders', 'customer/Orders')->name('orders');

@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 015 implemented and verified: Ibadan delivery zones/fees/windows are admin-configurable, only active zones validate for addresses and checkout quotes, and checkout displays server-calculated fees.
+- Unit 016 implemented and verified: validated checkout creates pending-payment orders with immutable item/price/fee snapshots and unpaid pre-order candidates.
 
 ## In Progress
 
@@ -117,9 +117,16 @@ Update this file after every meaningful implementation change.
   - Evidence: `php artisan test --compact tests/Feature/Delivery/DeliveryZoneTest.php` (pass, 5 tests / 83 assertions); `php artisan test --compact` (pass, 150 tests / 1480 assertions); `php artisan migrate --force` (local MySQL `2026_12_23_063802_create_delivery_zones_table` applied); `vendor/bin/pint --dirty --format agent` (pass); `npm run types:check` (pass); `npm run build` (pass).
   - Unit 015 §7 remains unconfirmed as documented assumption: exact per-zone fees and delivery windows use configurable placeholders within the approved ₦1,000–₦2,500 fee range and project-overview windows; saved addresses are validated against active configured zone names.
 
+- Unit 016 — Checkout and Order Creation (COMPLETE, 2026-12-23)
+  - Added `orders` and `order_items` migrations/models/factories and `OrderStatus`, `OrderChannel`, `PaymentMethodChoice` enums. Orders store `pending_payment` status, customer/delivery snapshots, `subtotal_kobo`, `discount_kobo` (0), `delivery_fee_kobo` and `total_kobo` snapshots, `is_pre_order`, and a per-customer `idempotency_key`; order items snapshot product/variation names, sale unit, exact requested quantity, unit price, discount and line total. No orders are marked paid in this unit.
+  - Central `CreateOrderFromCart` service (shared by web `POST /checkout` and `POST /api/v1/customer/orders`) locks the cart and variation rows, enforces ownership of saved addresses and active delivery zone/window, revalidates cart items/prices/stock/pre-order eligibility under lock, compares client `expected_totals_kobo` and rejects stale data with review messages, creates `awaiting_payment` pre-order candidates with `paid_at = null` for eligible out-of-stock lines, clears the cart on success, and returns replayed orders for duplicate idempotency keys (including unique-constraint races).
+  - `SummarizeOrder` exposes formatted totals, item snapshots, `status_label`, `payment_methods` (Paystack, Flutterwave, Bank transfer) and `next_payment_state` (`awaiting_payment_verification`). Web `/order-confirmation?order=...` and API `GET /api/v1/customer/orders/{order}` / `GET /api/v1/customer/orders` enforce customer ownership (404 otherwise). Checkout UI now submits real orders using saved addresses, server fee quotes, idempotency keys and payment-method choices; order confirmation displays the persisted snapshot.
+  - Evidence: `php artisan test --compact tests/Feature/Order/CheckoutAndOrderCreationTest.php` (pass, 5 tests / 119 assertions); `php artisan test --compact` (pass, 155 tests / 1599 assertions); `php artisan migrate --force` (local MySQL `2026_12_23_070434_create_orders_table` and `2026_12_23_070435_create_order_items_table` applied); `vendor/bin/pint --dirty --format agent` (pass); `npm run types:check` (pass); `npm run build` (pass).
+  - Unit 016 §7 remains unconfirmed as documented assumption: mixed carts with both in-stock and pre-order-eligible items are allowed (each line classified independently); guest checkout does not create a customer record before payment, so checkout requires an authenticated active customer with a saved delivery address.
+
 ## Next Up
 
-- Unit 016 per the revised plan (confirm its specification before starting); Unit 008 §7, Unit 010 §7, Unit 012 §7, Unit 013 §7, Unit 014 §7 and Unit 015 §7 assumptions remain open for confirmation.
+- Unit 017 payment architecture and bank transfer (confirm its specification before starting); Unit 008 §7, Unit 010 §7, Unit 012 §7, Unit 013 §7, Unit 014 §7, Unit 015 §7 and Unit 016 §7 assumptions remain open for confirmation.
 
 ## Open Questions
 
@@ -128,6 +135,7 @@ Update this file after every meaningful implementation change.
 - Unit 008 §7: confirm exact product attributes, storage-condition choices and whether product-level pre-order eligibility is needed. Current implementation assumes `frozen`/`chilled`, `kg`/`piece`/`pack`, 2-decimal quantities and product-level `is_pre_order_eligible` (see `context/architecture.md` §3.5).
 - Unit 010 §7: confirm mandatory batch metadata fields, minimum stock threshold policy, and any unit-conversion rules. Current implementation assumes supplier name + received date are required; expiry/processing/freezing dates are optional metadata; quantities use the variation sale unit with 2-decimal precision and no cross-unit conversion; low stock is indicated when usable on-hand is <= 5.00 units (or 0 when out of stock) as a documented default until thresholds are configured.
 - Unit 015 §7: confirm exact per-zone fees, delivery windows, standard/express availability and zone/address validation approach. Current implementation seeds the eight initial Ibadan zones with configurable placeholder fees within the approved ₦1,000–₦2,500 range and `ASAP`/`Evening`/`Tomorrow Morning` windows, validates saved addresses and checkout quotes against active configured zone names, and calculates fees server-side at quote/order time as snapshots.
+- Unit 016 §7: confirm whether mixed carts containing both in-stock and pre-order items are allowed and whether guest checkout creates a customer record before payment. Current implementation allows mixed carts (per-line ordinary/pre-order classification) and requires an authenticated customer with a saved delivery address; no guest customer record is created before payment.
 
 ## Architecture Decisions
 
