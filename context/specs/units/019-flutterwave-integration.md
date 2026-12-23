@@ -1,6 +1,6 @@
 # Unit 019: Flutterwave Integration
 
-- **Status:** Not started
+- **Status:** Complete with user-approved manual sandbox-payment waiver (2026-12-23); see `context/revisits-note/visit-003.md`.
 - **Build order:** 19 of 40
 - **System boundary:** Flutterwave adapter boundary
 - **Visible result:** Flutterwave can initialize and verify a payment through the shared payment contract in a sandbox/test environment.
@@ -121,6 +121,7 @@ Before marking this unit complete:
 ## 7. Decisions to Confirm
 
 - Obtain Flutterwave credentials and confirm callback/webhook configuration.
+- **Resolution (2026-12-23):** Test-format credentials and public callback/webhook configuration were confirmed. The user explicitly waived the customer-side successful sandbox payment check for this unit; the sandbox initialization succeeded, but payment success and the resulting callback/webhook were not demonstrated. The pending session is recorded in `context/revisits-note/visit-003.md`. Production enablement remains excluded.
 
 Resolve only decisions that block this unit. Do not expand the unit to settle unrelated future questions. Where a decision remains open, preserve the boundary and document the assumption before proceeding.
 

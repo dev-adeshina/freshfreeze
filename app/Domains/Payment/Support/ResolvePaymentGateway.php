@@ -5,14 +5,15 @@ namespace App\Domains\Payment\Support;
 use App\Domains\Payment\Contracts\PaymentGateway;
 use App\Domains\Payment\Enums\PaymentProvider;
 use App\Domains\Payment\Gateways\BankTransferGateway;
+use App\Domains\Payment\Gateways\FlutterwaveGateway;
 use App\Domains\Payment\Gateways\PaystackGateway;
-use Illuminate\Validation\ValidationException;
 
 class ResolvePaymentGateway
 {
     public function __construct(
         private readonly BankTransferGateway $bankTransferGateway,
         private readonly PaystackGateway $paystackGateway,
+        private readonly FlutterwaveGateway $flutterwaveGateway,
     ) {}
 
     public function handle(PaymentProvider $provider): PaymentGateway
@@ -20,9 +21,7 @@ class ResolvePaymentGateway
         return match ($provider) {
             PaymentProvider::BankTransfer => $this->bankTransferGateway,
             PaymentProvider::Paystack => $this->paystackGateway,
-            default => throw ValidationException::withMessages([
-                'provider' => "The {$provider->label()} gateway is not available in this unit.",
-            ]),
+            PaymentProvider::Flutterwave => $this->flutterwaveGateway,
         };
     }
 

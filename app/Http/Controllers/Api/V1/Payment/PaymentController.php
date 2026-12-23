@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api\V1\Payment;
 use App\Domains\Order\Models\Order;
 use App\Domains\Payment\Actions\CaptureBankTransferReference;
 use App\Domains\Payment\Actions\InitiatePayment;
-use App\Domains\Payment\Actions\VerifyPaystackPayment;
+use App\Domains\Payment\Actions\VerifyProviderPayment;
 use App\Domains\Payment\Enums\PaymentProvider;
 use App\Domains\Payment\Models\PaymentTransaction;
 use App\Domains\Payment\Queries\SummarizePaymentTransaction;
@@ -35,6 +35,15 @@ class PaymentController
         return $this->storeWithProvider($request, $order, $initiatePayment, $summarizePaymentTransaction, PaymentProvider::Paystack);
     }
 
+    public function storeFlutterwave(
+        InitiatePaymentRequest $request,
+        Order $order,
+        InitiatePayment $initiatePayment,
+        SummarizePaymentTransaction $summarizePaymentTransaction,
+    ): JsonResponse {
+        return $this->storeWithProvider($request, $order, $initiatePayment, $summarizePaymentTransaction, PaymentProvider::Flutterwave);
+    }
+
     private function storeWithProvider(
         InitiatePaymentRequest $request,
         Order $order,
@@ -47,7 +56,7 @@ class PaymentController
         return response()->json([
             'message' => $result['replayed']
                 ? 'Existing payment attempt returned for this idempotency key.'
-                : ($provider === PaymentProvider::Paystack ? 'Paystack payment initialized.' : 'Bank transfer instructions are ready.'),
+                : ($provider === PaymentProvider::BankTransfer ? 'Bank transfer instructions are ready.' : "{$provider->label()} payment initialized."),
             'replayed' => $result['replayed'],
             'authorization_url' => $result['initiation']->redirectUrl,
             'payment' => $summarizePaymentTransaction->handle($result['transaction']),
@@ -63,14 +72,19 @@ class PaymentController
         ]);
     }
 
-    public function verifyPaystack(
+    public function verify(
         Request $request,
         PaymentTransaction $payment,
-        VerifyPaystackPayment $verifyPaystackPayment,
+        VerifyProviderPayment $verifyProviderPayment,
         SummarizePaymentTransaction $summarizePaymentTransaction,
     ): JsonResponse {
         $this->ensureOwned($request, $payment);
-        $transaction = $verifyPaystackPayment->handle($payment, null, ['source' => 'api_refresh']);
+
+        if ($payment->provider === PaymentProvider::BankTransfer) {
+            throw ValidationException::withMessages(['payment' => 'Bank transfer payments require manual verification.'])->status(422);
+        }
+
+        $transaction = $verifyProviderPayment->handle($payment, $payment->provider, null, ['source' => 'api_refresh']);
 
         return response()->json([
             'message' => 'Payment status refreshed.',

@@ -1,5 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { initiateFlutterwave, initiatePaystack, verify } from '../../actions/App/Http/Controllers/Customer/PaymentController';
 import PublicLayout from '../../layouts/PublicLayout';
 import { Alert, Badge, Button, Card, TextInput } from '../../components/ui-system';
 
@@ -123,10 +124,10 @@ export default function OrderConfirmation() {
               {flash?.status && <Alert tone="success" title="Payment update">{flash.status}</Alert>}
               {errors?.payment && <Alert tone="danger" title="Payment issue">{errors.payment}</Alert>}
 
-              {payment?.provider === 'paystack' ? (
+              {payment && payment.provider !== 'bank_transfer' ? (
                 <Card>
-                  <h2 className="text-base font-semibold text-[var(--color-text-primary)]">Paystack</h2>
-                  <p className="mt-1 text-sm text-[var(--color-text-secondary)]">Complete checkout on Paystack. Payment success is verified server-to-server before fulfilment.</p>
+                  <h2 className="text-base font-semibold text-[var(--color-text-primary)]">{payment.provider_label}</h2>
+                  <p className="mt-1 text-sm text-[var(--color-text-secondary)]">Complete checkout on {payment.provider_label}. Payment success is verified server-to-server before fulfilment.</p>
                   <div className="mt-4 space-y-2 text-sm">
                     <div className="flex justify-between gap-4"><span className="text-[var(--color-text-muted)]">Status</span><Badge tone={payment.status === 'success' ? 'success' : payment.status === 'failed' ? 'danger' : 'warning'} dot>{payment.status_label}</Badge></div>
                     <div className="flex justify-between gap-4"><span className="text-[var(--color-text-muted)]">Amount</span><span className="font-medium">{payment.amount_formatted} {payment.currency}</span></div>
@@ -136,20 +137,24 @@ export default function OrderConfirmation() {
                     <div className="mt-4 flex flex-wrap gap-3">
                       {payment.instructions?.authorization_url && (
                         <a href={payment.instructions.authorization_url} className="inline-flex h-11 items-center justify-center rounded-[12px] bg-[var(--color-brand-600)] px-5 text-sm font-semibold text-white shadow-[var(--shadow-brand)] hover:bg-[var(--color-brand-700)]">
-                          Continue to Paystack
+                          Continue to {payment.provider_label}
                         </a>
                       )}
-                      <Button variant="secondary" onClick={() => router.post(`/payments/${payment.id}/verify`, {}, { preserveScroll: true })}>
+                      <Button variant="secondary" onClick={() => router.post(verify(payment.id), {}, { preserveScroll: true })}>
                         Refresh payment status
                       </Button>
                     </div>
                   )}
-                  {payment.status === 'success' && <div className="mt-4"><Alert tone="success" title="Payment verified">Paystack confirmed your payment. Order fulfilment will continue separately.</Alert></div>}
+                  {payment.status === 'success' && <div className="mt-4"><Alert tone="success" title="Payment verified">{payment.provider_label} confirmed your payment. Order fulfilment will continue separately.</Alert></div>}
                   {payment.status === 'failed' && (
                     <div className="mt-4 space-y-3">
-                      <Alert tone="danger" title="Payment failed">{payment.failure_reason ?? 'Paystack could not verify this payment.'}</Alert>
-                      <Button variant="secondary" onClick={() => router.post(`/orders/${order.id}/payments/paystack`, { idempotency_key: newIdempotencyKey() }, { preserveScroll: true })}>
-                        Try Paystack again
+                      <Alert tone="danger" title="Payment failed">{payment.failure_reason ?? `${payment.provider_label} could not verify this payment.`}</Alert>
+                      <Button variant="secondary" onClick={() => router.post(
+                        payment.provider === 'paystack' ? initiatePaystack(order.id) : initiateFlutterwave(order.id),
+                        { idempotency_key: newIdempotencyKey() },
+                        { preserveScroll: true },
+                      )}>
+                        Try {payment.provider_label} again
                       </Button>
                     </div>
                   )}
@@ -186,6 +191,9 @@ export default function OrderConfirmation() {
                         <Button variant="ghost" onClick={() => router.post(`/orders/${order.id}/payments/paystack`, { idempotency_key: newIdempotencyKey() }, { preserveScroll: true })}>
                           Pay with Paystack instead
                         </Button>
+                        <Button variant="ghost" onClick={() => router.post(initiateFlutterwave(order.id), { idempotency_key: newIdempotencyKey() }, { preserveScroll: true })}>
+                          Pay with Flutterwave instead
+                        </Button>
                       </div>
                     </div>
                   )}
@@ -193,12 +201,15 @@ export default function OrderConfirmation() {
                 </Card>
               ) : (
                 <Alert tone="info" title="Next step: payment">
-                  <p>Pay securely with Paystack, or complete a bank transfer and have staff verify it before fulfilment.</p>
+                  <p>Pay securely with Paystack or Flutterwave, or complete a bank transfer and have staff verify it before fulfilment.</p>
                   <div className="mt-3 flex flex-wrap gap-3">
                     <Button onClick={() => router.post(`/orders/${order.id}/payments/paystack`, { idempotency_key: idempotencyKey }, { preserveScroll: true })}>
                       Pay with Paystack
                     </Button>
-                    <Button variant="secondary" onClick={() => router.post(`/orders/${order.id}/payments/bank-transfer`, { idempotency_key: newIdempotencyKey() }, { preserveScroll: true })}>
+                    <Button variant="secondary" onClick={() => router.post(initiateFlutterwave(order.id), { idempotency_key: newIdempotencyKey() }, { preserveScroll: true })}>
+                      Pay with Flutterwave
+                    </Button>
+                    <Button variant="ghost" onClick={() => router.post(`/orders/${order.id}/payments/bank-transfer`, { idempotency_key: newIdempotencyKey() }, { preserveScroll: true })}>
                       Get bank transfer details
                     </Button>
                   </div>

@@ -80,9 +80,11 @@ class InitiatePayment
             $prefix = is_string($prefix) && trim($prefix) !== '' ? trim($prefix) : 'FF-BT';
 
             do {
-                $reference = $gateway->provider() === PaymentProvider::Paystack
-                    ? Str::upper('FFPS'.$lockedOrder->id.Str::random(8))
-                    : Str::upper($prefix.'-'.$lockedOrder->id.'-'.Str::random(10));
+                $reference = match ($gateway->provider()) {
+                    PaymentProvider::Paystack => Str::upper('FFPS'.$lockedOrder->id.Str::random(8)),
+                    PaymentProvider::Flutterwave => Str::upper('FFFW'.$lockedOrder->id.Str::random(8)),
+                    default => Str::upper($prefix.'-'.$lockedOrder->id.'-'.Str::random(10)),
+                };
             } while (PaymentTransaction::query()->where('provider_reference', $reference)->exists());
 
             $transaction = new PaymentTransaction([

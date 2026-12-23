@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Customer;
 use App\Domains\Order\Models\Order;
 use App\Domains\Payment\Actions\CaptureBankTransferReference;
 use App\Domains\Payment\Actions\InitiatePayment;
-use App\Domains\Payment\Actions\VerifyPaystackPayment;
+use App\Domains\Payment\Actions\VerifyProviderPayment;
 use App\Domains\Payment\Enums\PaymentProvider;
 use App\Domains\Payment\Models\PaymentTransaction;
 use App\Http\Requests\Payment\CaptureBankTransferReferenceRequest;
@@ -28,6 +28,11 @@ class PaymentController
         return $this->initiateWithProvider($request, $order, $initiatePayment, PaymentProvider::Paystack);
     }
 
+    public function initiateFlutterwave(InitiatePaymentRequest $request, Order $order, InitiatePayment $initiatePayment): Response
+    {
+        return $this->initiateWithProvider($request, $order, $initiatePayment, PaymentProvider::Flutterwave);
+    }
+
     private function initiateWithProvider(
         InitiatePaymentRequest $request,
         Order $order,
@@ -36,7 +41,9 @@ class PaymentController
     ): Response {
         $result = $initiatePayment->handle($request->user(), $order, (string) $request->validated('idempotency_key'), $provider);
 
-        if ($provider === PaymentProvider::Paystack && is_string($result['initiation']->redirectUrl) && $result['initiation']->redirectUrl !== '') {
+        if ($provider !== PaymentProvider::BankTransfer
+            && is_string($result['initiation']->redirectUrl)
+            && $result['initiation']->redirectUrl !== '') {
             return Inertia::location($result['initiation']->redirectUrl);
         }
 
@@ -45,16 +52,18 @@ class PaymentController
             ->with('status', $result['replayed'] ? 'Existing bank transfer instructions are shown below.' : 'Bank transfer instructions are ready.');
     }
 
-    public function verifyPaystack(
+    public function verify(
         Request $request,
         PaymentTransaction $payment,
-        VerifyPaystackPayment $verifyPaystackPayment,
+        VerifyProviderPayment $verifyProviderPayment,
     ): RedirectResponse {
         if (! $payment->belongsToCustomer($request->user())) {
             throw ValidationException::withMessages(['payment' => 'Payment not found.'])->status(404);
         }
 
-        $verifyPaystackPayment->handle($payment, null, ['source' => 'customer_refresh']);
+        if ($payment->provider !== PaymentProvider::BankTransfer) {
+            $verifyProviderPayment->handle($payment, $payment->provider, null, ['source' => 'customer_refresh']);
+        }
 
         return redirect()
             ->route('confirmation', ['order' => $payment->order()->value('order_number')])

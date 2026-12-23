@@ -48,6 +48,14 @@ class PaymentTransactionFactory extends Factory
         ]);
     }
 
+    public function flutterwave(): static
+    {
+        return $this->state(fn (): array => [
+            'provider' => PaymentProvider::Flutterwave,
+            'provider_reference' => 'FFFW'.Str::upper(Str::random(12)),
+        ]);
+    }
+
     public function success(): static
     {
         return $this->state(fn (): array => [

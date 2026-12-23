@@ -20,6 +20,7 @@ use App\Http\Controllers\Customer\CustomerProfileController as CustomerWebProfil
 use App\Http\Controllers\Customer\CustomerProfilePageController;
 use App\Http\Controllers\Customer\OrderController;
 use App\Http\Controllers\Customer\PaymentController as CustomerPaymentController;
+use App\Http\Controllers\Payment\FlutterwaveCallbackController;
 use App\Http\Controllers\Payment\PaystackCallbackController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -63,7 +64,10 @@ Route::middleware(['auth:web', 'account.type:customer'])->group(function (): voi
     Route::post('/orders/{order}/payments/paystack', [CustomerPaymentController::class, 'initiatePaystack'])
         ->whereNumber('order')
         ->name('orders.payments.paystack.store');
-    Route::post('/payments/{payment}/verify', [CustomerPaymentController::class, 'verifyPaystack'])
+    Route::post('/orders/{order}/payments/flutterwave', [CustomerPaymentController::class, 'initiateFlutterwave'])
+        ->whereNumber('order')
+        ->name('orders.payments.flutterwave.store');
+    Route::post('/payments/{payment}/verify', [CustomerPaymentController::class, 'verify'])
         ->whereNumber('payment')
         ->name('payments.verify');
     Route::post('/payments/{payment}/reference', [CustomerPaymentController::class, 'captureReference'])
@@ -71,6 +75,7 @@ Route::middleware(['auth:web', 'account.type:customer'])->group(function (): voi
         ->name('payments.reference.store');
 });
 Route::get('/payments/paystack/callback', PaystackCallbackController::class)->name('payments.paystack.callback');
+Route::get('/payments/flutterwave/callback', FlutterwaveCallbackController::class)->name('payments.flutterwave.callback');
 Route::get('/account', [CustomerProfilePageController::class, 'show'])->name('account');
 Route::get('/profile', [CustomerProfilePageController::class, 'show'])->name('profile');
 Route::inertia('/orders', 'customer/Orders')->name('orders');

@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 018 complete. Next planned unit per build order: Unit 019.
+- Unit 019 — Flutterwave Integration (COMPLETE with user-approved manual sandbox-payment waiver, 2026-12-23).
 
 ## In Progress
 
@@ -139,9 +139,15 @@ Update this file after every meaningful implementation change.
   - Evidence: `php artisan test --compact tests/Feature/Payment/PaystackPaymentTest.php` (pass, 9 tests / 60 assertions); `php artisan test --compact tests/Feature/Payment/BankTransferPaymentTest.php` (pass, 7 tests / 54 assertions); `php artisan test --compact` (pass, 171 tests / 1713 assertions); `vendor/bin/pint --dirty --format agent` (pass); `npm run types:check` (pass); `npm run build` (pass).
   - Decisions/assumptions (Unit 018 §7): confirmed local credentials are Paystack **test** credentials (`sk_test_*`/`pk_test_*` with webhook secret); integration stays in sandbox/test mode with callback defaulting to `GET /payments/paystack/callback`, webhook `POST /api/v1/payments/paystack/webhook`, and `PAYMENT_ACTIVE_GATEWAY=bank_transfer`. Live/production enablement, public webhook URL registration and customer email policy (fallback `customer+{id}@example.com` when no customer email exists) remain deferred and are not blockers for this sandbox unit. No Paystack-specific logic was added to Order or Checkout domains.
 
+- Unit 019 — Flutterwave Integration (COMPLETE with user-approved manual sandbox-payment waiver, 2026-12-23)
+  - Added `FlutterwaveGateway` behind the shared Payment contract with server-generated NGN-kobo amount/reference, hosted-checkout initialization, server-to-server verification of reference/amount/currency, provider-state mapping, safe timeout/retry handling, and authenticated `verif-hash` webhook verification. Duplicate delivery and terminal transitions are idempotent; provider reference and provider identity remain on the transaction.
+  - Added web/API initiation and refresh endpoints, public callback and webhook routes, Flutterwave config and `.env.example` variables, customer confirmation UI, and shared provider verification orchestration. `PAYMENT_ACTIVE_GATEWAY` remains `bank_transfer`; production payments are not enabled.
+  - Added `tests/Feature/Payment/FlutterwavePaymentTest.php`. Focused Payment regression: 24 tests / 169 assertions passed; full suite: 179 tests / 1768 assertions passed; Pint, TypeScript check, build, and diff checks passed.
+  - Sandbox initialization succeeded using test-format credentials; the public webhook route was reachable and rejected an unsigned request with 401. The temporary sandbox order/payment remains pending (`FF-20261223-ZYAHRUZD`, `FFFW1GTZI0YNS`). The user explicitly waived completing a customer-side successful sandbox payment for this unit; that end-to-end criterion is therefore not demonstrated and is tracked in `context/revisits-note/visit-003.md`. Production enablement remains excluded.
+
 ## Next Up
 
-- Unit 019 per build order (confirm spec before starting). Unit 008 §7, Unit 010 §7, Unit 012 §7, Unit 013 §7, Unit 014 §7, Unit 015 §7 and Unit 016 §7 assumptions remain open for confirmation; Unit 017 automatic bank-transfer verification/provider remains deferred.
+- Unit 020 — Payment Gateway Administration (next per build order). Unit 008 §7, Unit 010 §7, Unit 012 §7, Unit 013 §7, Unit 014 §7, Unit 015 §7 and Unit 016 §7 assumptions remain open for confirmation; Unit 017 automatic bank-transfer verification/provider remains deferred. Unit 019's sandbox checkout revisit remains documented in `context/revisits-note/visit-003.md`.
 
 ## Open Questions
 
@@ -152,6 +158,7 @@ Update this file after every meaningful implementation change.
 - Unit 015 §7: confirm exact per-zone fees, delivery windows, standard/express availability and zone/address validation approach. Current implementation seeds the eight initial Ibadan zones with configurable placeholder fees within the approved ₦1,000–₦2,500 range and `ASAP`/`Evening`/`Tomorrow Morning` windows, validates saved addresses and checkout quotes against active configured zone names, and calculates fees server-side at quote/order time as snapshots.
 - Unit 016 §7: confirm whether mixed carts containing both in-stock and pre-order items are allowed and whether guest checkout creates a customer record before payment. Current implementation allows mixed carts (per-line ordinary/pre-order classification) and requires an authenticated customer with a saved delivery address; no guest customer record is created before payment.
 - Unit 018 §7: test credentials confirmed for sandbox use; production credentials, public callback/webhook URL registration and fallback customer email policy remain open before any live enablement. Current integration defaults the callback to `GET /payments/paystack/callback` and webhook to `POST /api/v1/payments/paystack/webhook`, and leaves `PAYMENT_ACTIVE_GATEWAY=bank_transfer`.
+- Unit 019 §7: the user waived the successful customer-side sandbox-payment check for Unit 019 on 2026-12-23. Test keys, webhook secret and public callback/webhook URLs are configured; sandbox initialization succeeded. A pending sandbox transaction is retained for revisit; production payments remain disabled.
 
 ## Architecture Decisions
 
