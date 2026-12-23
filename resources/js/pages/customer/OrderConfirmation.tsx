@@ -1,8 +1,10 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import PublicLayout from '../../layouts/PublicLayout';
-import { Alert, Badge, Button, Card } from '../../components/ui-system';
+import { Alert, Badge, Button, Card, TextInput } from '../../components/ui-system';
 
 interface OrderSummary {
+  id: number;
   order_number: string;
   status: string;
   status_label: string;
@@ -36,13 +38,39 @@ interface OrderSummary {
   }>;
 }
 
+interface PaymentSummary {
+  id: number;
+  order_id: number;
+  provider: string;
+  provider_label: string;
+  provider_reference: string;
+  amount_formatted: string;
+  currency: string;
+  status: string;
+  status_label: string;
+  customer_reference: string | null;
+  instructions?: { bank_name?: string; account_name?: string; account_number?: string; instruction?: string; authorization_url?: string } | null;
+  failure_reason?: string | null;
+  verified_at?: string | null;
+}
+
 type PageProps = {
   order: OrderSummary | null;
+  payment: PaymentSummary | null;
+  flash?: { status?: string | null };
+  errors?: Record<string, string>;
   [key: string]: unknown;
 };
 
+function newIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  return `payment-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 export default function OrderConfirmation() {
-  const { order } = usePage<PageProps>().props;
+  const { order, payment, flash, errors } = usePage<PageProps>().props;
+  const [idempotencyKey] = useState(newIdempotencyKey());
+  const [customerReference, setCustomerReference] = useState(payment?.customer_reference ?? '');
 
   return (
     <PublicLayout cartCount={0}>
@@ -91,10 +119,91 @@ export default function OrderConfirmation() {
               <div className="flex justify-between pt-2 text-base font-semibold text-[var(--color-text-primary)]"><dt>Total due</dt><dd className="text-[var(--color-text-price)]">{order.total_formatted}</dd></div>
             </dl>
 
-            <div className="mt-6">
-              <Alert tone="info" title="Next step: payment">
-                Payment methods: {order.payment_methods.map((method) => method.label).join(', ')}. Provider calls and payment verification are handled in the payment units.
-              </Alert>
+            <div className="mt-6 space-y-4">
+              {flash?.status && <Alert tone="success" title="Payment update">{flash.status}</Alert>}
+              {errors?.payment && <Alert tone="danger" title="Payment issue">{errors.payment}</Alert>}
+
+              {payment?.provider === 'paystack' ? (
+                <Card>
+                  <h2 className="text-base font-semibold text-[var(--color-text-primary)]">Paystack</h2>
+                  <p className="mt-1 text-sm text-[var(--color-text-secondary)]">Complete checkout on Paystack. Payment success is verified server-to-server before fulfilment.</p>
+                  <div className="mt-4 space-y-2 text-sm">
+                    <div className="flex justify-between gap-4"><span className="text-[var(--color-text-muted)]">Status</span><Badge tone={payment.status === 'success' ? 'success' : payment.status === 'failed' ? 'danger' : 'warning'} dot>{payment.status_label}</Badge></div>
+                    <div className="flex justify-between gap-4"><span className="text-[var(--color-text-muted)]">Amount</span><span className="font-medium">{payment.amount_formatted} {payment.currency}</span></div>
+                    <div className="flex justify-between gap-4"><span className="text-[var(--color-text-muted)]">Reference</span><span className="font-mono text-xs">{payment.provider_reference}</span></div>
+                  </div>
+                  {payment.status === 'pending' && (
+                    <div className="mt-4 flex flex-wrap gap-3">
+                      {payment.instructions?.authorization_url && (
+                        <a href={payment.instructions.authorization_url} className="inline-flex h-11 items-center justify-center rounded-[12px] bg-[var(--color-brand-600)] px-5 text-sm font-semibold text-white shadow-[var(--shadow-brand)] hover:bg-[var(--color-brand-700)]">
+                          Continue to Paystack
+                        </a>
+                      )}
+                      <Button variant="secondary" onClick={() => router.post(`/payments/${payment.id}/verify`, {}, { preserveScroll: true })}>
+                        Refresh payment status
+                      </Button>
+                    </div>
+                  )}
+                  {payment.status === 'success' && <div className="mt-4"><Alert tone="success" title="Payment verified">Paystack confirmed your payment. Order fulfilment will continue separately.</Alert></div>}
+                  {payment.status === 'failed' && (
+                    <div className="mt-4 space-y-3">
+                      <Alert tone="danger" title="Payment failed">{payment.failure_reason ?? 'Paystack could not verify this payment.'}</Alert>
+                      <Button variant="secondary" onClick={() => router.post(`/orders/${order.id}/payments/paystack`, { idempotency_key: newIdempotencyKey() }, { preserveScroll: true })}>
+                        Try Paystack again
+                      </Button>
+                    </div>
+                  )}
+                </Card>
+              ) : payment ? (
+                <Card>
+                  <h2 className="text-base font-semibold text-[var(--color-text-primary)]">Bank transfer</h2>
+                  <p className="mt-1 text-sm text-[var(--color-text-secondary)]">Transfer the exact amount using this reference. A staff member will manually verify it before fulfilment.</p>
+                  <div className="mt-4">
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between gap-4"><span className="text-[var(--color-text-muted)]">Status</span><Badge tone={payment.status === 'success' ? 'success' : payment.status === 'failed' ? 'danger' : 'warning'} dot>{payment.status_label}</Badge></div>
+                    <div className="flex justify-between gap-4"><span className="text-[var(--color-text-muted)]">Amount</span><span className="font-medium">{payment.amount_formatted} {payment.currency}</span></div>
+                    <div className="flex justify-between gap-4"><span className="text-[var(--color-text-muted)]">Reference</span><span className="font-mono text-xs">{payment.provider_reference}</span></div>
+                    <div className="flex justify-between gap-4"><span className="text-[var(--color-text-muted)]">Bank</span><span className="font-medium text-right">{payment.instructions?.bank_name ?? 'Configured bank'}</span></div>
+                    <div className="flex justify-between gap-4"><span className="text-[var(--color-text-muted)]">Account name</span><span className="font-medium text-right">{payment.instructions?.account_name ?? '—'}</span></div>
+                    <div className="flex justify-between gap-4"><span className="text-[var(--color-text-muted)]">Account number</span><span className="font-medium">{payment.instructions?.account_number ?? '—'}</span></div>
+                  </div>
+                  {payment.instructions?.instruction && <p className="mt-4 text-sm leading-6 text-[var(--color-text-secondary)]">{payment.instructions.instruction}</p>}
+
+                  {payment.status === 'pending' && (
+                    <form className="mt-4 space-y-3" onSubmit={(event) => { event.preventDefault(); router.post(`/payments/${payment.id}/reference`, { customer_reference: customerReference }, { preserveScroll: true }); }}>
+                      <TextInput label="Your transfer reference / narration" value={customerReference} onChange={(event) => setCustomerReference(event.target.value)} error={errors?.customer_reference} placeholder="Reference shown in your banking app" />
+                      <Button type="submit">Save transfer reference</Button>
+                    </form>
+                  )}
+                  {payment.status === 'success' && <div className="mt-4"><Alert tone="success" title="Payment verified">Your payment was verified. Order fulfilment will continue separately.</Alert></div>}
+                  {payment.status === 'failed' && (
+                    <div className="mt-4 space-y-3">
+                      <Alert tone="danger" title="Payment not verified">{payment.failure_reason ?? 'This transfer could not be verified. You can request new transfer instructions.'}</Alert>
+                      <div className="flex flex-wrap gap-3">
+                        <Button variant="secondary" onClick={() => router.post(`/orders/${order.id}/payments/bank-transfer`, { idempotency_key: newIdempotencyKey() }, { preserveScroll: true })}>
+                          Request new transfer instructions
+                        </Button>
+                        <Button variant="ghost" onClick={() => router.post(`/orders/${order.id}/payments/paystack`, { idempotency_key: newIdempotencyKey() }, { preserveScroll: true })}>
+                          Pay with Paystack instead
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                  </div>
+                </Card>
+              ) : (
+                <Alert tone="info" title="Next step: payment">
+                  <p>Pay securely with Paystack, or complete a bank transfer and have staff verify it before fulfilment.</p>
+                  <div className="mt-3 flex flex-wrap gap-3">
+                    <Button onClick={() => router.post(`/orders/${order.id}/payments/paystack`, { idempotency_key: idempotencyKey }, { preserveScroll: true })}>
+                      Pay with Paystack
+                    </Button>
+                    <Button variant="secondary" onClick={() => router.post(`/orders/${order.id}/payments/bank-transfer`, { idempotency_key: newIdempotencyKey() }, { preserveScroll: true })}>
+                      Get bank transfer details
+                    </Button>
+                  </div>
+                </Alert>
+              )}
             </div>
 
             <div className="mt-7 flex flex-wrap justify-center gap-3">

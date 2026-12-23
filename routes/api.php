@@ -10,6 +10,8 @@ use App\Http\Controllers\Api\V1\Delivery\DeliveryZoneController as ApiDeliveryZo
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\Inventory\AvailabilityController;
 use App\Http\Controllers\Api\V1\Order\OrderController as ApiOrderController;
+use App\Http\Controllers\Api\V1\Payment\PaymentController as ApiPaymentController;
+use App\Http\Controllers\Api\V1\Payment\PaystackWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function (): void {
@@ -30,6 +32,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
     Route::get('/delivery-zones', [ApiDeliveryZoneController::class, 'index'])->name('delivery-zones.index');
     Route::post('/delivery-fee', [ApiDeliveryZoneController::class, 'quote'])->name('delivery-fee.quote');
+
+    Route::post('/payments/paystack/webhook', PaystackWebhookController::class)->name('payments.paystack.webhook');
 
     Route::prefix('auth')->name('auth.')->group(function (): void {
         Route::post('/customer/otp/request', [CustomerAuthController::class, 'requestOtp'])
@@ -83,6 +87,24 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::get('/{order}', [ApiOrderController::class, 'show'])
                     ->whereNumber('order')
                     ->name('show');
+                Route::post('/{order}/payments/bank-transfer', [ApiPaymentController::class, 'storeBankTransfer'])
+                    ->whereNumber('order')
+                    ->name('payments.bank-transfer.store');
+                Route::post('/{order}/payments/paystack', [ApiPaymentController::class, 'storePaystack'])
+                    ->whereNumber('order')
+                    ->name('payments.paystack.store');
+            });
+
+            Route::prefix('payments')->name('payments.')->group(function (): void {
+                Route::get('/{payment}', [ApiPaymentController::class, 'show'])
+                    ->whereNumber('payment')
+                    ->name('show');
+                Route::post('/{payment}/verify', [ApiPaymentController::class, 'verifyPaystack'])
+                    ->whereNumber('payment')
+                    ->name('verify');
+                Route::post('/{payment}/reference', [ApiPaymentController::class, 'captureReference'])
+                    ->whereNumber('payment')
+                    ->name('reference');
             });
         });
 });

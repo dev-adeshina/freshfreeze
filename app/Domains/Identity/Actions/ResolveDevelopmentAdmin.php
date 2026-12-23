@@ -80,6 +80,10 @@ class ResolveDevelopmentAdmin
                 ['slug' => 'delivery.manage'],
                 ['name' => 'Manage delivery zones'],
             ),
+            Permission::query()->firstOrCreate(
+                ['slug' => 'payments.verify'],
+                ['name' => 'Verify payments'],
+            ),
         ];
 
         $role = Role::query()->firstOrCreate(

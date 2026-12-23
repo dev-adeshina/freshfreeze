@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\Catalog\ProductController as AdminProductControll
 use App\Http\Controllers\Admin\Delivery\DeliveryZoneController as AdminDeliveryZoneController;
 use App\Http\Controllers\Admin\Inventory\InventoryBatchController;
 use App\Http\Controllers\Admin\Inventory\PreOrderController;
+use App\Http\Controllers\Admin\Payment\PaymentTransactionController as AdminPaymentTransactionController;
 use App\Http\Controllers\Admin\Pricing\VariationPriceController as AdminVariationPriceController;
 use App\Http\Controllers\Admin\StaffRoleController;
 use App\Http\Controllers\Auth\CustomerAuthController;
@@ -18,6 +19,8 @@ use App\Http\Controllers\Customer\CustomerAddressController as CustomerWebAddres
 use App\Http\Controllers\Customer\CustomerProfileController as CustomerWebProfileController;
 use App\Http\Controllers\Customer\CustomerProfilePageController;
 use App\Http\Controllers\Customer\OrderController;
+use App\Http\Controllers\Customer\PaymentController as CustomerPaymentController;
+use App\Http\Controllers\Payment\PaystackCallbackController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -52,6 +55,22 @@ Route::post('/checkout', [OrderController::class, 'store'])
     ->middleware(['auth:web', 'account.type:customer'])
     ->name('checkout.store');
 Route::get('/order-confirmation', [OrderController::class, 'confirmation'])->name('confirmation');
+
+Route::middleware(['auth:web', 'account.type:customer'])->group(function (): void {
+    Route::post('/orders/{order}/payments/bank-transfer', [CustomerPaymentController::class, 'initiateBankTransfer'])
+        ->whereNumber('order')
+        ->name('orders.payments.bank-transfer.store');
+    Route::post('/orders/{order}/payments/paystack', [CustomerPaymentController::class, 'initiatePaystack'])
+        ->whereNumber('order')
+        ->name('orders.payments.paystack.store');
+    Route::post('/payments/{payment}/verify', [CustomerPaymentController::class, 'verifyPaystack'])
+        ->whereNumber('payment')
+        ->name('payments.verify');
+    Route::post('/payments/{payment}/reference', [CustomerPaymentController::class, 'captureReference'])
+        ->whereNumber('payment')
+        ->name('payments.reference.store');
+});
+Route::get('/payments/paystack/callback', PaystackCallbackController::class)->name('payments.paystack.callback');
 Route::get('/account', [CustomerProfilePageController::class, 'show'])->name('account');
 Route::get('/profile', [CustomerProfilePageController::class, 'show'])->name('profile');
 Route::inertia('/orders', 'customer/Orders')->name('orders');
@@ -170,7 +189,15 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             ->whereNumber('deliveryZone')
             ->middleware('permission:delivery.manage')
             ->name('delivery-zones.update');
-        Route::inertia('/payments', 'admin/Payments')->name('payments');
+        Route::get('/payments', [AdminPaymentTransactionController::class, 'index'])->name('payments');
+        Route::post('/payments/{payment}/verify', [AdminPaymentTransactionController::class, 'verify'])
+            ->whereNumber('payment')
+            ->middleware('permission:payments.verify')
+            ->name('payments.verify');
+        Route::post('/payments/{payment}/fail', [AdminPaymentTransactionController::class, 'fail'])
+            ->whereNumber('payment')
+            ->middleware('permission:payments.verify')
+            ->name('payments.fail');
         Route::inertia('/customers', 'admin/Customers')->name('customers');
         Route::inertia('/staff', 'admin/Staff')->name('staff');
         Route::put('/staff/{user}/roles', [StaffRoleController::class, 'update'])

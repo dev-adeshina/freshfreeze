@@ -6,6 +6,7 @@ use App\Domains\Order\Actions\CreateOrderFromCart;
 use App\Domains\Order\Enums\OrderChannel;
 use App\Domains\Order\Models\Order;
 use App\Domains\Order\Queries\SummarizeOrder;
+use App\Domains\Payment\Queries\SummarizePaymentTransaction;
 use App\Http\Requests\Order\StoreOrderRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,11 +24,12 @@ class OrderController
             ->with('status', $result['replayed'] ? 'Your existing order is shown below.' : 'Order placed. Awaiting payment verification.');
     }
 
-    public function confirmation(Request $request, SummarizeOrder $summarizeOrder): Response
+    public function confirmation(Request $request, SummarizeOrder $summarizeOrder, SummarizePaymentTransaction $summarizePaymentTransaction): Response
     {
         $customer = $request->user();
         $orderNumber = $request->query('order');
         $order = null;
+        $payment = null;
 
         if ($customer !== null && $customer->isCustomer() && $customer->is_active && is_string($orderNumber) && $orderNumber !== '') {
             $record = Order::query()
@@ -36,10 +38,19 @@ class OrderController
                 ->firstOrFail();
 
             $order = $summarizeOrder->handle($record);
+
+            $paymentRecord = $record->paymentTransactions()
+                ->latest('id')
+                ->first();
+
+            if ($paymentRecord !== null) {
+                $payment = $summarizePaymentTransaction->handle($paymentRecord);
+            }
         }
 
         return Inertia::render('customer/OrderConfirmation', [
             'order' => $order,
+            'payment' => $payment,
         ]);
     }
 }

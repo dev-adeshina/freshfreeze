@@ -5,6 +5,7 @@ namespace App\Domains\Order\Models;
 use App\Domains\Customer\Models\CustomerAddress;
 use App\Domains\Order\Enums\OrderChannel;
 use App\Domains\Order\Enums\OrderStatus;
+use App\Domains\Payment\Models\PaymentTransaction;
 use App\Models\User;
 use Database\Factories\OrderFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -114,6 +115,14 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class, 'order_id');
+    }
+
+    /**
+     * @return HasMany<PaymentTransaction, $this>
+     */
+    public function paymentTransactions(): HasMany
+    {
+        return $this->hasMany(PaymentTransaction::class, 'order_id');
     }
 
     public function belongsToCustomer(User $customer): bool
