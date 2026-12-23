@@ -1,6 +1,6 @@
 # Unit 022: Order Fulfilment and Weighing
 
-- **Status:** Not started
+- **Status:** Complete
 - **Build order:** 22 of 40
 - **System boundary:** Fulfilment domain boundary
 - **Visible result:** Packing staff can pick, weigh and package order items, with the system enforcing exact requested quantities before packing completion.
@@ -96,11 +96,11 @@ It must also demonstrate that previously completed dependencies remain intact an
 
 ## 4. Acceptance Criteria
 
-- Customer-facing order quantity and price remain unchanged.
-- Measured quantity must match requested quantity at agreed precision before packed status.
-- A mismatch cannot be silently accepted or used to charge more/less.
-- Only eligible paid orders enter normal fulfilment.
-- Fulfilment actions are attributable to staff.
+- [x] Customer-facing order quantity and price remain unchanged.
+- [x] Measured quantity must match requested quantity at agreed precision before packed status.
+- [x] A mismatch cannot be silently accepted or used to charge more/less.
+- [x] Only eligible paid orders enter normal fulfilment.
+- [x] Fulfilment actions are attributable to staff.
 
 ## 5. Explicit Exclusions
 
@@ -109,21 +109,23 @@ It must also demonstrate that previously completed dependencies remain intact an
 
 ## 6. Verification Checklist
 
-- Test exact measurement success, under/over measurement rejection, status progression and role permissions.
-- Test order cannot be packed before payment/release.
+- [x] Test exact measurement success, under/over measurement rejection, status progression and role permissions.
+- [x] Test order cannot be packed before payment/release.
 
 Before marking this unit complete:
 
-- [ ] Confirm every acceptance criterion has been demonstrated.
-- [ ] Run the relevant automated tests and record the result.
-- [ ] Confirm no unrelated files, domains or dependencies were changed.
-- [ ] Update `progress-tracker.md` with status, completion date and evidence.
-- [ ] Update the relevant project documentation if an approved implementation decision changed.
-- [ ] Record any unresolved issue as a blocker or decision; do not silently guess.
+- [x] Confirm every acceptance criterion has been demonstrated.
+- [x] Run the relevant automated tests and record the result.
+- [x] Confirm no unrelated files, domains or dependencies were changed.
+- [x] Update `progress-tracker.md` with status, completion date and evidence.
+- [x] Update the relevant project documentation if an approved implementation decision changed.
+- [x] Record any unresolved issue as a blocker or decision; do not silently guess. No Unit 022 blocking decisions remain.
 
 ## 7. Decisions to Confirm
 
 - Confirm measurement precision, scales/unit conversion and operational correction workflow when weight is over/under.
+
+**Resolved for this unit (2026-12-23):** Measurements use two decimal places in the order item's sale unit; no unit conversion or tolerance applies. Persist every staff measurement attempt with actor and timestamp. Under/over readings are retained but cannot satisfy weighing or packing; staff may record a corrected measurement. Existing `orders.manage` authorizes fulfilment operations, and all items must be packed before handoff to `rider_assigned`.
 
 Resolve only decisions that block this unit. Do not expand the unit to settle unrelated future questions. Where a decision remains open, preserve the boundary and document the assumption before proceeding.
 

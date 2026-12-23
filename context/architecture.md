@@ -862,7 +862,7 @@ Staff must portion the product to the requested quantity. An item cannot be mark
 
 Customers are not charged for unrequested quantity differences.
 
-The precise measurement tolerance and quantity precision must be defined before implementing the relevant fulfilment validation.
+**Unit 022 decision (2026-12-23):** measured quantities use two decimal places in the order item's sale unit, with no unit conversion or tolerance. Every staff measurement attempt is retained with actor and timestamp. An under/over reading is not eligible for packing; staff must record a corrected exact measurement. Staff fulfilment operations require `orders.manage`. Every item must be picked before an order enters weighing, every latest measurement must be exact before an order enters packing, and every item must be packed before the order can move to `rider_assigned`. This does not change the customer's requested quantity, line price or order totals.
 
 ### 11.4 Prevent stock overselling
 

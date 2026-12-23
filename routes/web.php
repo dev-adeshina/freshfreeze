@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\Catalog\ProductCategoryController as AdminProductCategoryController;
 use App\Http\Controllers\Admin\Catalog\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\Delivery\DeliveryZoneController as AdminDeliveryZoneController;
+use App\Http\Controllers\Admin\Fulfillment\FulfillmentController;
 use App\Http\Controllers\Admin\Inventory\InventoryBatchController;
 use App\Http\Controllers\Admin\Inventory\PreOrderController;
 use App\Http\Controllers\Admin\Order\OrderController as AdminOrderController;
@@ -200,7 +201,19 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             ->whereNumber('order')
             ->middleware('permission:orders.manage')
             ->name('orders.cancel');
-        Route::inertia('/fulfilment', 'admin/Fulfilment')->name('fulfilment');
+        Route::get('/fulfilment', [FulfillmentController::class, 'index'])->name('fulfilment');
+        Route::post('/fulfilment/items/{orderItem}/pick', [FulfillmentController::class, 'pick'])
+            ->whereNumber('orderItem')
+            ->middleware('permission:orders.manage')
+            ->name('fulfilment.items.pick');
+        Route::post('/fulfilment/items/{orderItem}/measurements', [FulfillmentController::class, 'measure'])
+            ->whereNumber('orderItem')
+            ->middleware('permission:orders.manage')
+            ->name('fulfilment.items.measurements.store');
+        Route::post('/fulfilment/items/{orderItem}/pack', [FulfillmentController::class, 'pack'])
+            ->whereNumber('orderItem')
+            ->middleware('permission:orders.manage')
+            ->name('fulfilment.items.pack');
         Route::get('/delivery', [AdminDeliveryZoneController::class, 'index'])->name('delivery.index');
         Route::post('/delivery-zones', [AdminDeliveryZoneController::class, 'store'])
             ->middleware('permission:delivery.manage')

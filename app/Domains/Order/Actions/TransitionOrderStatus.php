@@ -2,6 +2,7 @@
 
 namespace App\Domains\Order\Actions;
 
+use App\Domains\Fulfillment\Queries\CheckOrderFulfillmentReadiness;
 use App\Domains\Inventory\Enums\PreOrderStatus;
 use App\Domains\Order\Enums\OrderStatus;
 use App\Domains\Order\Models\Order;
@@ -12,6 +13,8 @@ use Illuminate\Validation\ValidationException;
 
 class TransitionOrderStatus
 {
+    public function __construct(private CheckOrderFulfillmentReadiness $fulfillmentReadiness) {}
+
     public function handle(Order $order, OrderStatus $nextStatus, User $actor): Order
     {
         if (! $actor->hasPermission('orders.manage')) {
@@ -48,6 +51,27 @@ class TransitionOrderStatus
                         'status' => 'Pre-order items must be manually released before the order is accepted.',
                     ]);
                 }
+            }
+
+            if ($nextStatus === OrderStatus::Weighing
+                && ! $this->fulfillmentReadiness->allItemsPicked($lockedOrder)) {
+                throw ValidationException::withMessages([
+                    'status' => 'Every order item must be marked picked before weighing can begin.',
+                ]);
+            }
+
+            if ($nextStatus === OrderStatus::Packing
+                && ! $this->fulfillmentReadiness->allMeasurementsExact($lockedOrder)) {
+                throw ValidationException::withMessages([
+                    'status' => 'Every order item must have an exact measurement before packing can begin.',
+                ]);
+            }
+
+            if ($nextStatus === OrderStatus::RiderAssigned
+                && ! $this->fulfillmentReadiness->allItemsPacked($lockedOrder)) {
+                throw ValidationException::withMessages([
+                    'status' => 'Every order item must be packed before it can be handed to delivery.',
+                ]);
             }
 
             $lockedOrder->forceFill(['status' => $nextStatus])->save();

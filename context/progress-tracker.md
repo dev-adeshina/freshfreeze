@@ -8,13 +8,20 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 021 — Order Management (COMPLETE, 2026-12-23).
+- Unit 022 — Order Fulfilment and Weighing (COMPLETE, 2026-12-23).
 
 ## In Progress
 
 - (none)
 
 ## Completed
+
+- Unit 022 — Order Fulfilment and Weighing (COMPLETE, 2026-12-23).
+  - Dependencies Unit 010, Unit 011, and Unit 021 are complete and their inventory/order regression tests passed (34 tests / 478 assertions).
+  - Confirmed measurement rule: use two decimal places in the order item's sale unit, with no conversion or tolerance; retain every staff measurement attempt and allow correction after a mismatch.
+  - Confirmed access and handoff rules: reuse `orders.manage`; require all items picked before weighing, exact latest measurements before packing, and all items packed before rider assignment.
+  - Added an eligible paid/released-order work queue; staff-attributed picking, immutable measurement attempts and packing; two-decimal exact-quantity validation; and lifecycle gates requiring picked items before weighing, exact measurements before packing, and packed items before rider assignment.
+  - Evidence: `php artisan test --compact tests/Feature/Fulfillment/OrderFulfillmentTest.php tests/Feature/Order/OrderManagementTest.php tests/Feature/Order/CheckoutAndOrderCreationTest.php tests/Feature/Inventory/PreOrderManagementTest.php` (pass, 20 tests / 365 assertions); `php artisan test --compact` (pass, 190 tests / 1,916 assertions); `vendor/bin/pint --dirty --format agent` (pass); `npm run types:check` (pass); `npm run build` (pass); fresh SQLite migration apply/rollback/re-apply (pass); `git diff --check` (pass).
 
 - Unit 021 — Order Management (COMPLETE, 2026-12-23)
   - Added explicit, locked Order-domain lifecycle transitions with successful-payment gating, manual pre-order-release gating, order cancellation rules, and append-only `order_status_histories` containing state, actor, optional reason and timestamp. Initial order creation writes the first history record; the migration backfills an initial record for existing orders.
@@ -159,7 +166,7 @@ Update this file after every meaningful implementation change.
 
 ## Next Up
 
-- Unit 022 per build order. Unit 008 §7, Unit 010 §7, Unit 012 §7, Unit 013 §7, Unit 014 §7, Unit 015 §7 and Unit 016 §7 assumptions remain open for confirmation; Unit 017 automatic bank-transfer verification/provider remains deferred. Unit 019's sandbox checkout revisit remains documented in `context/revisits-note/visit-003.md`.
+- Unit 023 — Pre-order Fulfilment Integration. Unit 008 §7, Unit 010 §7, Unit 012 §7, Unit 013 §7, Unit 014 §7, Unit 015 §7 and Unit 016 §7 assumptions remain open for confirmation; Unit 017 automatic bank-transfer verification/provider remains deferred. Unit 019's sandbox checkout revisit remains documented in `context/revisits-note/visit-003.md`.
 
 ## Open Questions
 

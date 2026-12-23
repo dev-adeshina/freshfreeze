@@ -4,11 +4,13 @@ namespace App\Domains\Order\Models;
 
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductVariation;
+use App\Domains\Fulfillment\Models\FulfillmentItemRecord;
 use App\Domains\Inventory\Models\PreOrder;
 use Database\Factories\OrderItemFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -100,5 +102,13 @@ class OrderItem extends Model
     public function preOrder(): BelongsTo
     {
         return $this->belongsTo(PreOrder::class, 'pre_order_id');
+    }
+
+    /**
+     * @return HasOne<FulfillmentItemRecord, $this>
+     */
+    public function fulfillmentRecord(): HasOne
+    {
+        return $this->hasOne(FulfillmentItemRecord::class);
     }
 }
