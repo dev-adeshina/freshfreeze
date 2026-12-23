@@ -125,6 +125,14 @@ class Order extends Model
         return $this->hasMany(PaymentTransaction::class, 'order_id');
     }
 
+    /**
+     * @return HasMany<OrderStatusHistory, $this>
+     */
+    public function statusHistory(): HasMany
+    {
+        return $this->hasMany(OrderStatusHistory::class, 'order_id')->orderBy('id');
+    }
+
     public function belongsToCustomer(User $customer): bool
     {
         return $this->customer_id === $customer->id;

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Order;
 
+use App\Domains\Order\Actions\CancelOrder;
 use App\Domains\Order\Actions\CreateOrderFromCart;
 use App\Domains\Order\Enums\OrderChannel;
 use App\Domains\Order\Models\Order;
@@ -45,6 +46,21 @@ class OrderController
 
         return response()->json([
             'order' => $summarizeOrder->handle($order),
+        ]);
+    }
+
+    public function cancel(Request $request, Order $order, CancelOrder $cancelOrder, SummarizeOrder $summarizeOrder): JsonResponse
+    {
+        abort_unless($order->belongsToCustomer($request->user()), 404);
+
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+        $cancelledOrder = $cancelOrder->handle($order, $request->user(), $validated['reason'] ?? null);
+
+        return response()->json([
+            'message' => 'Order cancelled.',
+            'order' => $summarizeOrder->handle($cancelledOrder),
         ]);
     }
 }

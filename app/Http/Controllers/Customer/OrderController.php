@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Customer;
 
+use App\Domains\Order\Actions\CancelOrder;
 use App\Domains\Order\Actions\CreateOrderFromCart;
 use App\Domains\Order\Enums\OrderChannel;
 use App\Domains\Order\Models\Order;
@@ -17,6 +18,18 @@ use Inertia\Response;
 
 class OrderController
 {
+    public function cancel(Request $request, Order $order, CancelOrder $cancelOrder): RedirectResponse
+    {
+        abort_unless($order->belongsToCustomer($request->user()), 404);
+
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+        $cancelOrder->handle($order, $request->user(), $validated['reason'] ?? null);
+
+        return redirect()->route('orders')->with('status', 'Order cancelled.');
+    }
+
     public function store(StoreOrderRequest $request, CreateOrderFromCart $createOrderFromCart): RedirectResponse
     {
         $result = $createOrderFromCart->handle($request->user(), $request->validated(), OrderChannel::Web);

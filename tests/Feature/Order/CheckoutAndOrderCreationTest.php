@@ -16,6 +16,7 @@ use App\Domains\Inventory\Queries\ListOutstandingPreOrders;
 use App\Domains\Order\Enums\OrderStatus;
 use App\Domains\Order\Models\Order;
 use App\Domains\Order\Models\OrderItem;
+use App\Domains\Order\Models\OrderStatusHistory;
 use App\Domains\Pricing\Models\ProductPrice;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
@@ -112,6 +113,10 @@ test('ordinary web checkout persists pending-payment order with immutable item a
         ->assertRedirect();
 
     $order = Order::query()->firstOrFail();
+    $initialStatus = OrderStatusHistory::query()->where('order_id', $order->id)->firstOrFail();
+    expect($initialStatus->from_status)->toBeNull()
+        ->and($initialStatus->to_status)->toBe(OrderStatus::PendingPayment)
+        ->and($initialStatus->actor_id)->toBeNull();
     expect($order->customer_id)->toBe($customer->id)
         ->and($order->status)->toBe(OrderStatus::PendingPayment)
         ->and($order->subtotal_kobo)->toBe(1300000)

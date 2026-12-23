@@ -77,6 +77,10 @@ class ResolveDevelopmentAdmin
                 ['name' => 'Release pre-orders'],
             ),
             Permission::query()->firstOrCreate(
+                ['slug' => 'orders.manage'],
+                ['name' => 'Manage orders'],
+            ),
+            Permission::query()->firstOrCreate(
                 ['slug' => 'delivery.manage'],
                 ['name' => 'Manage delivery zones'],
             ),

@@ -2,8 +2,10 @@
 
 namespace App\Domains\Order\Queries;
 
+use App\Domains\Order\Enums\OrderStatus;
 use App\Domains\Order\Enums\PaymentMethodChoice;
 use App\Domains\Order\Models\Order;
+use App\Domains\Payment\Enums\PaymentStatus;
 use App\Domains\Pricing\Support\KoboMoney;
 
 class SummarizeOrder
@@ -13,7 +15,7 @@ class SummarizeOrder
      */
     public function handle(Order $order): array
     {
-        $order->loadMissing('items.preOrder');
+        $order->loadMissing(['items.preOrder', 'paymentTransactions', 'statusHistory.actor']);
         $items = $order->items->sortBy('id')->values();
 
         return [
@@ -67,6 +69,27 @@ class SummarizeOrder
                 'pre_order_status' => $item->preOrder?->status->value,
                 'currency' => $item->currency,
             ])->all(),
+            'payments' => $order->paymentTransactions
+                ->sortByDesc('id')
+                ->values()
+                ->map(fn ($payment): array => [
+                    'provider' => $payment->provider->value,
+                    'provider_reference' => $payment->provider_reference,
+                    'amount_kobo' => (int) $payment->amount_kobo,
+                    'status' => $payment->status->value,
+                    'status_label' => $payment->status->label(),
+                    'verified_at' => $payment->verified_at?->toIso8601String(),
+                ])->all(),
+            'status_history' => $order->statusHistory->map(fn ($history): array => [
+                'from_status' => $history->from_status?->value,
+                'to_status' => $history->to_status->value,
+                'to_status_label' => $history->to_status->label(),
+                'actor' => $history->actor?->name,
+                'reason' => $history->reason,
+                'created_at' => $history->created_at?->toIso8601String(),
+            ])->all(),
+            'can_cancel' => $order->status === OrderStatus::PendingPayment
+                && ! $order->paymentTransactions->contains(fn ($payment): bool => $payment->status === PaymentStatus::Success),
             'created_at' => $order->created_at?->toIso8601String(),
         ];
     }

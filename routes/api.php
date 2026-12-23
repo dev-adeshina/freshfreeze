@@ -89,6 +89,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::get('/{order}', [ApiOrderController::class, 'show'])
                     ->whereNumber('order')
                     ->name('show');
+                Route::post('/{order}/cancel', [ApiOrderController::class, 'cancel'])
+                    ->whereNumber('order')
+                    ->name('cancel');
                 Route::post('/{order}/payments/bank-transfer', [ApiPaymentController::class, 'storeBankTransfer'])
                     ->whereNumber('order')
                     ->name('payments.bank-transfer.store');

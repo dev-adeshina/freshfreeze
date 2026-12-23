@@ -1,6 +1,6 @@
 # Unit 021: Order Management
 
-- **Status:** Not started
+- **Status:** Complete (2026-12-23)
 - **Build order:** 21 of 40
 - **System boundary:** Order domain/admin boundary
 - **Visible result:** Staff can search, inspect and manage order lifecycle states through an auditable admin interface.
@@ -109,21 +109,34 @@ It must also demonstrate that previously completed dependencies remain intact an
 
 ## 6. Verification Checklist
 
-- Test lifecycle transitions, cancellation cutoff, staff permissions and customer ownership.
-- Test status history records.
+- [x] Test lifecycle transitions, cancellation cutoff, staff permissions and customer ownership.
+- [x] Test status history records.
 
 Before marking this unit complete:
 
-- [ ] Confirm every acceptance criterion has been demonstrated.
-- [ ] Run the relevant automated tests and record the result.
-- [ ] Confirm no unrelated files, domains or dependencies were changed.
-- [ ] Update `progress-tracker.md` with status, completion date and evidence.
-- [ ] Update the relevant project documentation if an approved implementation decision changed.
-- [ ] Record any unresolved issue as a blocker or decision; do not silently guess.
+- [x] Confirm every acceptance criterion has been demonstrated.
+- [x] Run the relevant automated tests and record the result.
+- [x] Confirm no unrelated files, domains or dependencies were changed.
+- [x] Update `progress-tracker.md` with status, completion date and evidence.
+- [x] Update the relevant project documentation if an approved implementation decision changed.
+- [x] Record any unresolved issue as a blocker or decision; do not silently guess. Staff pre-order cancellation remains blocked until inventory and payment/refund handling are defined.
+
+**Completion evidence (2026-12-23):**
+
+- [x] Acceptance criteria demonstrated: enumerated transitions reject skipped states; payment confirmation requires a successful transaction; order views preserve item/customer/delivery/payment snapshots; customer cancellation enforces ownership and unpaid/pre-dispatch eligibility; staff mutations require `orders.manage`; status history records actor and time.
+- [x] Staff cancellation of pre-orders is blocked because stock restoration and refund handling are not defined. It cannot be bypassed through the status-transition endpoint.
+- [x] `php artisan test --compact` — passed, 187 tests / 1,874 assertions.
+- [x] `vendor/bin/pint --dirty --format agent` — passed.
+- [x] `npm run types:check` — passed.
+- [x] `npm run build` — passed.
+- [x] `php artisan migrate --force` — applied `2026_12_23_175848_create_order_status_histories_table`.
+- [x] The unit-scoped diff was reviewed; pre-existing edits in `context/issues/issues-002.md` and `context/prompts/default.md` were preserved and excluded.
 
 ## 7. Decisions to Confirm
 
 - Confirm exact allowed cancellation states and whether staff can override a customer cancellation rule for exceptional cases.
+
+**Resolved for this unit (2026-12-23):** Customers may cancel only their own unpaid `pending_payment` orders. Staff with `orders.manage` may cancel ordinary orders before dispatch; cancellations record the actor and do not change payment/refund state. Staff cancellation of pre-orders is blocked until stock/payment handling is defined. Staff lifecycle transitions follow the documented project order (`pending_payment` → `payment_confirmed` → `accepted` → `picking` → `weighing` → `packing` → `rider_assigned` → `dispatched` → `delivered`); entering `payment_confirmed` requires an existing successful payment.
 
 Resolve only decisions that block this unit. Do not expand the unit to settle unrelated future questions. Where a decision remains open, preserve the boundary and document the assumption before proceeding.
 

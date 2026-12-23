@@ -210,6 +210,10 @@ class CreateOrderFromCart
                     'is_pre_order' => $anyPreOrder,
                     'idempotency_key' => $idempotencyKey,
                 ]);
+                $order->statusHistory()->create([
+                    'from_status' => null,
+                    'to_status' => OrderStatus::PendingPayment,
+                ]);
 
                 foreach ($validatedLines as $validated) {
                     $variation = $validated['variation'];

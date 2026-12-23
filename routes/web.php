@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\Catalog\ProductController as AdminProductControll
 use App\Http\Controllers\Admin\Delivery\DeliveryZoneController as AdminDeliveryZoneController;
 use App\Http\Controllers\Admin\Inventory\InventoryBatchController;
 use App\Http\Controllers\Admin\Inventory\PreOrderController;
+use App\Http\Controllers\Admin\Order\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\Payment\PaymentTransactionController as AdminPaymentTransactionController;
 use App\Http\Controllers\Admin\Pricing\VariationPriceController as AdminVariationPriceController;
 use App\Http\Controllers\Admin\StaffRoleController;
@@ -42,6 +43,9 @@ Route::get('/products/{product}', [CustomerCatalogController::class, 'show'])
     ->name('product');
 Route::get('/cart', [CartController::class, 'show'])->name('cart');
 Route::middleware(['auth:web', 'account.type:customer'])->group(function (): void {
+    Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])
+        ->whereNumber('order')
+        ->name('orders.cancel');
     Route::post('/cart/items', [CartController::class, 'store'])->name('cart.items.store');
     Route::put('/cart/items/{cartItem}', [CartController::class, 'update'])
         ->whereNumber('cartItem')
@@ -184,7 +188,18 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             ->whereNumber('preOrder')
             ->middleware('permission:orders.release-preorder')
             ->name('pre-orders.release');
-        Route::inertia('/orders', 'admin/Orders')->name('orders');
+        Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders');
+        Route::get('/orders/{order}', [AdminOrderController::class, 'show'])
+            ->whereNumber('order')
+            ->name('orders.show');
+        Route::post('/orders/{order}/status', [AdminOrderController::class, 'transition'])
+            ->whereNumber('order')
+            ->middleware('permission:orders.manage')
+            ->name('orders.status');
+        Route::post('/orders/{order}/cancel', [AdminOrderController::class, 'cancel'])
+            ->whereNumber('order')
+            ->middleware('permission:orders.manage')
+            ->name('orders.cancel');
         Route::inertia('/fulfilment', 'admin/Fulfilment')->name('fulfilment');
         Route::get('/delivery', [AdminDeliveryZoneController::class, 'index'])->name('delivery.index');
         Route::post('/delivery-zones', [AdminDeliveryZoneController::class, 'store'])
