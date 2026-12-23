@@ -12,7 +12,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function (): void {
-    config()->set('payments.active_gateway', PaymentProvider::BankTransfer->value);
+    config()->set('payments.active_gateway', PaymentProvider::Flutterwave->value);
     config()->set('payments.flutterwave.secret_key', 'FLWSECK_TEST_UNIT_KEY');
     config()->set('payments.flutterwave.public_key', 'FLWPUBK_TEST_UNIT_KEY');
     config()->set('payments.flutterwave.webhook_secret', 'flutterwave-unit-webhook-secret');

@@ -7,6 +7,8 @@ use App\Domains\Order\Enums\OrderChannel;
 use App\Domains\Order\Models\Order;
 use App\Domains\Order\Queries\SummarizeOrder;
 use App\Domains\Payment\Queries\SummarizePaymentTransaction;
+use App\Domains\Payment\Support\PaymentGatewayConfiguration;
+use App\Domains\Payment\Support\ResolvePaymentGateway;
 use App\Http\Requests\Order\StoreOrderRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,8 +26,13 @@ class OrderController
             ->with('status', $result['replayed'] ? 'Your existing order is shown below.' : 'Order placed. Awaiting payment verification.');
     }
 
-    public function confirmation(Request $request, SummarizeOrder $summarizeOrder, SummarizePaymentTransaction $summarizePaymentTransaction): Response
-    {
+    public function confirmation(
+        Request $request,
+        SummarizeOrder $summarizeOrder,
+        SummarizePaymentTransaction $summarizePaymentTransaction,
+        ResolvePaymentGateway $resolvePaymentGateway,
+        PaymentGatewayConfiguration $configuration,
+    ): Response {
         $customer = $request->user();
         $orderNumber = $request->query('order');
         $order = null;
@@ -51,6 +58,8 @@ class OrderController
         return Inertia::render('customer/OrderConfirmation', [
             'order' => $order,
             'payment' => $payment,
+            'activeGateway' => $resolvePaymentGateway->active()->provider()->value,
+            'activeGatewayConfigured' => $configuration->isConfigured($resolvePaymentGateway->active()->provider()),
         ]);
     }
 }

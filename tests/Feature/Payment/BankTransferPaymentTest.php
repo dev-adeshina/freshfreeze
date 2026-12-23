@@ -14,12 +14,16 @@ use App\Domains\Order\Enums\OrderStatus;
 use App\Domains\Order\Models\Order;
 use App\Domains\Payment\Enums\PaymentProvider;
 use App\Domains\Payment\Enums\PaymentStatus;
+use App\Domains\Payment\Models\PaymentGatewaySetting;
+use App\Domains\Payment\Models\PaymentGatewaySettingAudit;
 use App\Domains\Payment\Models\PaymentTransaction;
 use App\Domains\Payment\Models\PaymentTransactionAudit;
 use App\Domains\Pricing\Models\ProductPrice;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia as Assert;
 
 function paymentOrder(User $customer): Order
 {
@@ -96,6 +100,20 @@ function paymentVerifier(): User
     return $user;
 }
 
+function paymentGatewayManager(): User
+{
+    $user = User::factory()->staff()->create();
+    $role = Role::query()->create(['name' => 'Gateway Manager '.uniqid(), 'slug' => 'gateway-manager-'.uniqid()]);
+    $permission = Permission::query()->firstOrCreate(
+        ['slug' => 'payments.manage-gateways'],
+        ['name' => 'Manage payment gateways'],
+    );
+    $role->permissions()->attach($permission);
+    $user->roles()->attach($role);
+
+    return $user->refresh();
+}
+
 test('customer can initiate bank transfer and capture reference for owned order', function () {
     $customer = User::factory()->customer()->create();
     $order = paymentOrder($customer);
@@ -125,6 +143,92 @@ test('customer can initiate bank transfer and capture reference for owned order'
         'payment_transaction_id' => $transaction->id,
         'event' => 'reference_captured',
     ]);
+});
+
+test('authorized gateway selection controls new payments without rewriting historical payments', function () {
+    config([
+        'payments.paystack.secret_key' => 'test-paystack-secret',
+        'payments.paystack.webhook_secret' => 'test-paystack-webhook',
+        'payments.bank_transfer.account_name' => 'Fresh Freeze',
+        'payments.bank_transfer.account_number' => '1234567890',
+        'payments.bank_transfer.bank_name' => 'Access Bank',
+    ]);
+    Http::fake([
+        'api.paystack.co/transaction/initialize' => Http::response([
+            'status' => true,
+            'data' => ['authorization_url' => 'https://checkout.paystack.com/test'],
+        ]),
+    ]);
+
+    $customer = User::factory()->customer()->create();
+    $firstOrder = paymentOrder($customer);
+    $admin = paymentGatewayManager();
+
+    $this->actingAs($admin, 'staff')
+        ->put(route('admin.payments.gateway.update'), ['active_gateway' => PaymentProvider::Paystack->value])
+        ->assertRedirect(route('admin.payments'));
+
+    $this->actingAs($customer, 'web')
+        ->post(route('orders.payments.flutterwave.store', $firstOrder), ['idempotency_key' => 'gateway-first'])
+        ->assertRedirect();
+
+    $historical = PaymentTransaction::query()->where('order_id', $firstOrder->id)->firstOrFail();
+    expect($historical->provider)->toBe(PaymentProvider::Paystack);
+
+    $this->actingAs($admin, 'staff')
+        ->put(route('admin.payments.gateway.update'), ['active_gateway' => PaymentProvider::BankTransfer->value])
+        ->assertRedirect(route('admin.payments'));
+    expect(PaymentGatewaySetting::query()->value('active_gateway'))->toBe(PaymentProvider::BankTransfer->value);
+
+    $secondCustomer = User::factory()->customer()->create();
+    $secondOrder = paymentOrder($secondCustomer);
+    $this->actingAs($secondCustomer, 'web')
+        ->post(route('orders.payments.paystack.store', $secondOrder), ['idempotency_key' => 'gateway-second'])
+        ->assertRedirect(route('confirmation', ['order' => $secondOrder->order_number]));
+
+    expect($historical->refresh()->provider)->toBe(PaymentProvider::Paystack)
+        ->and($historical->provider_reference)->toStartWith('FFPS')
+        ->and(PaymentTransaction::query()->where('order_id', $secondOrder->id)->firstOrFail()->provider)
+        ->toBe(PaymentProvider::BankTransfer)
+        ->and(PaymentGatewaySetting::query()->value('updated_by'))->toBe($admin->id);
+
+    expect(PaymentGatewaySettingAudit::query()->count())->toBe(2)
+        ->and(PaymentGatewaySettingAudit::query()->latest('id')->value('from_gateway'))->toBe(PaymentProvider::Paystack->value)
+        ->and(PaymentGatewaySettingAudit::query()->latest('id')->value('to_gateway'))->toBe(PaymentProvider::BankTransfer->value);
+});
+
+test('gateway changes require dedicated permission and reject incomplete provider configuration', function () {
+    config([
+        'payments.flutterwave.secret_key' => null,
+        'payments.flutterwave.webhook_secret' => null,
+    ]);
+    $staff = User::factory()->staff()->create();
+
+    $this->actingAs($staff, 'staff')
+        ->put(route('admin.payments.gateway.update'), ['active_gateway' => PaymentProvider::Paystack->value])
+        ->assertForbidden();
+
+    $admin = paymentGatewayManager();
+
+    $this->actingAs($admin, 'staff')
+        ->put(route('admin.payments.gateway.update'), ['active_gateway' => PaymentProvider::Flutterwave->value])
+        ->assertSessionHasErrors('active_gateway');
+
+    expect(PaymentGatewaySetting::query()->exists())->toBeFalse();
+
+    config([
+        'payments.paystack.secret_key' => 'gateway-test-secret-value',
+        'payments.paystack.webhook_secret' => 'gateway-test-webhook-value',
+    ]);
+
+    $this->actingAs($admin, 'staff')
+        ->get(route('admin.payments'))
+        ->assertOk()
+        ->assertDontSee('gateway-test-secret-value')
+        ->assertDontSee('gateway-test-webhook-value')
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/Payments')
+            ->where('gateways.1.configured', true));
 });
 
 test('bank transfer initiation is idempotent and does not duplicate payment effects', function () {

@@ -8,6 +8,7 @@ use App\Domains\Payment\Enums\PaymentProvider;
 use App\Domains\Payment\Enums\PaymentStatus;
 use App\Domains\Payment\Models\PaymentTransaction;
 use App\Domains\Payment\Models\PaymentTransactionAudit;
+use App\Domains\Payment\Support\PaymentGatewayConfiguration;
 use App\Domains\Payment\Support\PaymentInitiation;
 use App\Domains\Payment\Support\ResolvePaymentGateway;
 use App\Domains\Pricing\Support\KoboMoney;
@@ -22,12 +23,15 @@ use Illuminate\Validation\ValidationException;
  */
 class InitiatePayment
 {
-    public function __construct(private readonly ResolvePaymentGateway $resolvePaymentGateway) {}
+    public function __construct(
+        private readonly ResolvePaymentGateway $resolvePaymentGateway,
+        private readonly PaymentGatewayConfiguration $configuration,
+    ) {}
 
     /**
      * @return array{transaction:PaymentTransaction,initiation:PaymentInitiation,replayed:bool}
      */
-    public function handle(User $customer, Order $order, string $idempotencyKey, ?PaymentProvider $provider = null): array
+    public function handle(User $customer, Order $order, string $idempotencyKey): array
     {
         if (! $customer->isCustomer() || ! $customer->is_active || ! $order->belongsToCustomer($customer)) {
             throw ValidationException::withMessages([
@@ -41,9 +45,13 @@ class InitiatePayment
             ]);
         }
 
-        $gateway = $provider === null
-            ? $this->resolvePaymentGateway->active()
-            : $this->resolvePaymentGateway->handle($provider);
+        $gateway = $this->resolvePaymentGateway->active();
+
+        if (! $this->configuration->isConfigured($gateway->provider())) {
+            throw ValidationException::withMessages([
+                'payment' => $gateway->provider()->label().' is not fully configured.',
+            ]);
+        }
 
         $result = DB::transaction(function () use ($customer, $order, $idempotencyKey, $gateway): array {
             $lockedOrder = Order::query()

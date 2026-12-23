@@ -7,6 +7,7 @@ use App\Domains\Payment\Enums\PaymentProvider;
 use App\Domains\Payment\Gateways\BankTransferGateway;
 use App\Domains\Payment\Gateways\FlutterwaveGateway;
 use App\Domains\Payment\Gateways\PaystackGateway;
+use App\Domains\Payment\Models\PaymentGatewaySetting;
 
 class ResolvePaymentGateway
 {
@@ -27,7 +28,7 @@ class ResolvePaymentGateway
 
     public function active(): PaymentGateway
     {
-        $configured = config('payments.active_gateway');
+        $configured = PaymentGatewaySetting::query()->value('active_gateway') ?? config('payments.active_gateway');
         $provider = is_string($configured) ? PaymentProvider::tryFrom($configured) : null;
 
         return $this->handle($provider ?? PaymentProvider::BankTransfer);

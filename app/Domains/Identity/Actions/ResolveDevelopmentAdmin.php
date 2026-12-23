@@ -84,6 +84,10 @@ class ResolveDevelopmentAdmin
                 ['slug' => 'payments.verify'],
                 ['name' => 'Verify payments'],
             ),
+            Permission::query()->firstOrCreate(
+                ['slug' => 'payments.manage-gateways'],
+                ['name' => 'Manage payment gateways'],
+            ),
         ];
 
         $role = Role::query()->firstOrCreate(

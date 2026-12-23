@@ -1,5 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { updateGateway } from '../../actions/App/Http/Controllers/Admin/Payment/PaymentTransactionController';
 import { Alert, Badge, Button, Card, EmptyState, Select, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, TextInput } from '../../components/ui-system';
 import AdminLayout from '../../layouts/AdminLayout';
 
@@ -23,6 +24,9 @@ interface Props {
   payments: { data: PaymentRow[] };
   filters: { status?: string | null };
   canVerifyPayments: boolean;
+  activeGateway: string;
+  canManageGateways: boolean;
+  gateways: Array<{ id: string; label: string; configured: boolean }>;
   flash?: { status?: string | null };
   errors?: Record<string, string>;
 }
@@ -35,7 +39,7 @@ function statusTone(status: string): 'warning' | 'success' | 'danger' | 'neutral
 }
 
 export default function AdminPayments() {
-  const { payments, filters, canVerifyPayments, flash, errors } = usePage<Props & { [key: string]: unknown }>().props;
+  const { payments, filters, canVerifyPayments, activeGateway, canManageGateways, gateways, flash, errors } = usePage<Props & { [key: string]: unknown }>().props;
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [reasons, setReasons] = useState<Record<number, string>>({});
 
@@ -58,6 +62,42 @@ export default function AdminPayments() {
         {flash?.status && <Alert tone="success" title="Saved">{flash.status}</Alert>}
         {errors?.actor && <Alert tone="danger" title="Action blocked">{errors.actor}</Alert>}
         {errors?.payment && <Alert tone="danger" title="Payment issue">{errors.payment}</Alert>}
+        {errors?.active_gateway && <Alert tone="danger" title="Gateway not activated">{errors.active_gateway}</Alert>}
+
+        <Card>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 className="text-base font-semibold text-[var(--color-text-primary)]">Payment gateways</h2>
+              <p className="mt-1 text-sm text-[var(--color-text-secondary)]">Select the configured gateway used for new payment attempts. Existing transactions keep their original provider.</p>
+            </div>
+            {canManageGateways && (
+              <div className="flex w-full flex-col gap-2 sm:max-w-sm">
+                <Select
+                  label="Active gateway"
+                  value={activeGateway}
+                  onChange={(event) => router.put(updateGateway.url(), { active_gateway: event.target.value }, { preserveScroll: true })}
+                  options={gateways.map((gateway) => ({
+                    value: gateway.id,
+                    label: `${gateway.label}${gateway.configured ? '' : ' — Not configured'}`,
+                    disabled: !gateway.configured,
+                  }))}
+                />
+              </div>
+            )}
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            {gateways.map((gateway) => (
+              <div key={gateway.id} className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-soft)] p-4">
+                <div className="font-medium text-[var(--color-text-primary)]">{gateway.label}</div>
+                <div className={`mt-1 text-sm ${gateway.configured ? 'text-[var(--color-success)]' : 'text-[var(--color-text-muted)]'}`}>
+                  {gateway.configured ? 'Configuration present' : 'Configuration incomplete'}
+                </div>
+                {gateway.id === activeGateway && <div className="mt-2 text-xs font-semibold text-[var(--color-text-brand)]">Active for new attempts</div>}
+              </div>
+            ))}
+          </div>
+          {!canManageGateways && <p className="mt-3 text-xs text-[var(--color-text-muted)]">Gateway management permission required to change the active gateway.</p>}
+        </Card>
 
         <Card>
           <div className="mb-4">

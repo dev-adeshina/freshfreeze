@@ -195,6 +195,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             ->middleware('permission:delivery.manage')
             ->name('delivery-zones.update');
         Route::get('/payments', [AdminPaymentTransactionController::class, 'index'])->name('payments');
+        Route::put('/payments/gateway', [AdminPaymentTransactionController::class, 'updateGateway'])
+            ->middleware('permission:payments.manage-gateways')
+            ->name('payments.gateway.update');
         Route::post('/payments/{payment}/verify', [AdminPaymentTransactionController::class, 'verify'])
             ->whereNumber('payment')
             ->middleware('permission:payments.verify')

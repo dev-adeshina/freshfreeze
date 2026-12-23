@@ -12,7 +12,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function (): void {
-    config()->set('payments.active_gateway', PaymentProvider::BankTransfer->value);
+    config()->set('payments.active_gateway', PaymentProvider::Paystack->value);
     config()->set('payments.paystack.secret_key', 'sk_test_unit_key');
     config()->set('payments.paystack.public_key', 'pk_test_unit_key');
     config()->set('payments.paystack.webhook_secret', 'whsec_unit_secret');

@@ -1,6 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { initiateFlutterwave, initiatePaystack, verify } from '../../actions/App/Http/Controllers/Customer/PaymentController';
+import { initiateBankTransfer, initiateFlutterwave, initiatePaystack, verify } from '../../actions/App/Http/Controllers/Customer/PaymentController';
 import PublicLayout from '../../layouts/PublicLayout';
 import { Alert, Badge, Button, Card, TextInput } from '../../components/ui-system';
 
@@ -58,6 +58,8 @@ interface PaymentSummary {
 type PageProps = {
   order: OrderSummary | null;
   payment: PaymentSummary | null;
+  activeGateway: string;
+  activeGatewayConfigured: boolean;
   flash?: { status?: string | null };
   errors?: Record<string, string>;
   [key: string]: unknown;
@@ -69,7 +71,7 @@ function newIdempotencyKey(): string {
 }
 
 export default function OrderConfirmation() {
-  const { order, payment, flash, errors } = usePage<PageProps>().props;
+  const { order, payment, activeGateway, activeGatewayConfigured, flash, errors } = usePage<PageProps>().props;
   const [idempotencyKey] = useState(newIdempotencyKey());
   const [customerReference, setCustomerReference] = useState(payment?.customer_reference ?? '');
 
@@ -150,11 +152,11 @@ export default function OrderConfirmation() {
                     <div className="mt-4 space-y-3">
                       <Alert tone="danger" title="Payment failed">{payment.failure_reason ?? `${payment.provider_label} could not verify this payment.`}</Alert>
                       <Button variant="secondary" onClick={() => router.post(
-                        payment.provider === 'paystack' ? initiatePaystack(order.id) : initiateFlutterwave(order.id),
+                        activeGateway === 'paystack' ? initiatePaystack(order.id) : activeGateway === 'flutterwave' ? initiateFlutterwave(order.id) : initiateBankTransfer(order.id),
                         { idempotency_key: newIdempotencyKey() },
                         { preserveScroll: true },
                       )}>
-                        Try {payment.provider_label} again
+                        Try {activeGateway === 'paystack' ? 'Paystack' : activeGateway === 'flutterwave' ? 'Flutterwave' : 'bank transfer'} again
                       </Button>
                     </div>
                   )}
@@ -201,16 +203,16 @@ export default function OrderConfirmation() {
                 </Card>
               ) : (
                 <Alert tone="info" title="Next step: payment">
-                  <p>Pay securely with Paystack or Flutterwave, or complete a bank transfer and have staff verify it before fulfilment.</p>
+                  <p>{activeGatewayConfigured
+                    ? `Complete payment using ${activeGateway === 'paystack' ? 'Paystack' : activeGateway === 'flutterwave' ? 'Flutterwave' : 'bank transfer'}.`
+                    : 'The active payment gateway is not fully configured. Please contact support before attempting payment.'}</p>
                   <div className="mt-3 flex flex-wrap gap-3">
-                    <Button onClick={() => router.post(`/orders/${order.id}/payments/paystack`, { idempotency_key: idempotencyKey }, { preserveScroll: true })}>
-                      Pay with Paystack
-                    </Button>
-                    <Button variant="secondary" onClick={() => router.post(initiateFlutterwave(order.id), { idempotency_key: newIdempotencyKey() }, { preserveScroll: true })}>
-                      Pay with Flutterwave
-                    </Button>
-                    <Button variant="ghost" onClick={() => router.post(`/orders/${order.id}/payments/bank-transfer`, { idempotency_key: newIdempotencyKey() }, { preserveScroll: true })}>
-                      Get bank transfer details
+                    <Button disabled={!activeGatewayConfigured} onClick={() => router.post(
+                      activeGateway === 'paystack' ? initiatePaystack(order.id) : activeGateway === 'flutterwave' ? initiateFlutterwave(order.id) : initiateBankTransfer(order.id),
+                      { idempotency_key: idempotencyKey },
+                      { preserveScroll: true },
+                    )}>
+                      {activeGateway === 'paystack' ? 'Pay with Paystack' : activeGateway === 'flutterwave' ? 'Pay with Flutterwave' : 'Get bank transfer details'}
                     </Button>
                   </div>
                 </Alert>

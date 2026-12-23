@@ -722,6 +722,10 @@ Changing the active gateway applies to new payment attempts only.
 
 It must not change the provider identity or history of existing transactions.
 
+**Unit 020 administration decision:** The active gateway selected by an administrator is persisted as a single Payment-domain setting with the acting staff member and timestamp, and overrides `PAYMENT_ACTIVE_GATEWAY` for new payment attempts. Every selection is also recorded in a Payment-domain audit history with actor and previous/new provider. The environment value remains the initial/default selection when no administrator setting exists. Paystack and Flutterwave require their secret and webhook keys; bank transfer requires a non-placeholder account name, number and bank name. Provider credentials and webhook secrets remain deployment environment secrets; the admin interface reports only whether required settings are present and never reads or writes their values.
+
+Changing the active gateway requires the dedicated `payments.manage-gateways` staff permission. Payment verification remains controlled separately by `payments.verify`.
+
 ### 9.2 Payment verification
 
 Payment confirmation must be based on server-side verification or a validated provider webhook.

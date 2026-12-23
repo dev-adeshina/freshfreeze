@@ -39,7 +39,8 @@ class PaymentController
         InitiatePayment $initiatePayment,
         PaymentProvider $provider,
     ): Response {
-        $result = $initiatePayment->handle($request->user(), $order, (string) $request->validated('idempotency_key'), $provider);
+        $result = $initiatePayment->handle($request->user(), $order, (string) $request->validated('idempotency_key'));
+        $provider = $result['transaction']->provider;
 
         if ($provider !== PaymentProvider::BankTransfer
             && is_string($result['initiation']->redirectUrl)

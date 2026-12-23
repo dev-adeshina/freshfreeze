@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 019 — Flutterwave Integration (COMPLETE with user-approved manual sandbox-payment waiver, 2026-12-23).
+- Unit 020 — Payment Gateway Administration (COMPLETE, 2026-12-23).
 
 ## In Progress
 
@@ -145,9 +145,15 @@ Update this file after every meaningful implementation change.
   - Added `tests/Feature/Payment/FlutterwavePaymentTest.php`. Focused Payment regression: 24 tests / 169 assertions passed; full suite: 179 tests / 1768 assertions passed; Pint, TypeScript check, build, and diff checks passed.
   - Sandbox initialization succeeded using test-format credentials; the public webhook route was reachable and rejected an unsigned request with 401. The temporary sandbox order/payment remains pending (`FF-20261223-ZYAHRUZD`, `FFFW1GTZI0YNS`). The user explicitly waived completing a customer-side successful sandbox payment for this unit; that end-to-end criterion is therefore not demonstrated and is tracked in `context/revisits-note/visit-003.md`. Production enablement remains excluded.
 
+- Unit 020 — Payment Gateway Administration (COMPLETE, 2026-12-23)
+  - Added persisted Payment-domain active gateway selection with the acting staff ID and update timestamp, plus an audit history of each selection with actor and previous/new provider. The environment selection remains the fallback before an admin setting is saved. `payments.manage-gateways` is separate from `payments.verify`; selection is checked both in route middleware and in the domain action.
+  - Admin Payments now displays each gateway's configured/incomplete status, selected gateway and existing provider/reference/amount/status transaction list. Provider credentials are never included in the Inertia props or displayed. Paystack/Flutterwave activation requires secret and webhook keys; bank transfer requires a non-placeholder account name, account number and bank name.
+  - All new web and API payment attempts use the active gateway, regardless of which compatibility route URL is called. Customer confirmation offers only the selected gateway. Historical payment provider/reference fields remain unchanged.
+  - Evidence: Payment feature suite passed (26 tests / 201 assertions); full suite passed (181 tests / 1,800 assertions); `vendor/bin/pint --dirty --format agent` passed; `npm run types:check` passed; `npm run build` passed; `git diff --check` passed. Tests cover authorized switching, insufficient permission, missing configuration, masked secrets, active gateway enforcement, audit history and historical transaction preservation.
+
 ## Next Up
 
-- Unit 020 — Payment Gateway Administration (next per build order). Unit 008 §7, Unit 010 §7, Unit 012 §7, Unit 013 §7, Unit 014 §7, Unit 015 §7 and Unit 016 §7 assumptions remain open for confirmation; Unit 017 automatic bank-transfer verification/provider remains deferred. Unit 019's sandbox checkout revisit remains documented in `context/revisits-note/visit-003.md`.
+- Unit 021 (next per build order). Unit 008 §7, Unit 010 §7, Unit 012 §7, Unit 013 §7, Unit 014 §7, Unit 015 §7 and Unit 016 §7 assumptions remain open for confirmation; Unit 017 automatic bank-transfer verification/provider remains deferred. Unit 019's sandbox checkout revisit remains documented in `context/revisits-note/visit-003.md`.
 
 ## Open Questions
 

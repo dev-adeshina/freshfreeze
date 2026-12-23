@@ -3,11 +3,16 @@
 namespace App\Http\Controllers\Admin\Payment;
 
 use App\Domains\Payment\Actions\FailPayment;
+use App\Domains\Payment\Actions\SelectActivePaymentGateway;
 use App\Domains\Payment\Actions\VerifyBankTransfer;
+use App\Domains\Payment\Enums\PaymentProvider;
+use App\Domains\Payment\Models\PaymentGatewaySetting;
 use App\Domains\Payment\Models\PaymentTransaction;
 use App\Domains\Payment\Queries\ListPaymentTransactions;
+use App\Domains\Payment\Support\PaymentGatewayConfiguration;
 use App\Domains\Pricing\Support\KoboMoney;
 use App\Http\Requests\Admin\FailPaymentRequest;
+use App\Http\Requests\Admin\UpdatePaymentGatewayRequest;
 use App\Http\Requests\Admin\VerifyPaymentRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,8 +21,11 @@ use Inertia\Response;
 
 class PaymentTransactionController
 {
-    public function index(Request $request, ListPaymentTransactions $listPaymentTransactions): Response
-    {
+    public function index(
+        Request $request,
+        ListPaymentTransactions $listPaymentTransactions,
+        PaymentGatewayConfiguration $configuration,
+    ): Response {
         $status = $request->query('status');
         $status = is_string($status) ? $status : null;
 
@@ -41,8 +49,27 @@ class PaymentTransactionController
             ]),
             'filters' => ['status' => $status],
             'canVerifyPayments' => $request->user('staff')?->hasPermission('payments.verify') ?? false,
+            'activeGateway' => PaymentGatewaySetting::query()->value('active_gateway') ?? config('payments.active_gateway', 'bank_transfer'),
+            'canManageGateways' => $request->user('staff')?->hasPermission('payments.manage-gateways') ?? false,
+            'gateways' => collect(PaymentProvider::cases())->map(fn (PaymentProvider $provider): array => [
+                'id' => $provider->value,
+                'label' => $provider->label(),
+                'configured' => $configuration->isConfigured($provider),
+            ])->values(),
             'flash' => ['status' => $request->session()->pull('status')],
         ]);
+    }
+
+    public function updateGateway(
+        UpdatePaymentGatewayRequest $request,
+        SelectActivePaymentGateway $selectActivePaymentGateway,
+    ): RedirectResponse {
+        $selectActivePaymentGateway->handle(
+            $request->user('staff'),
+            PaymentProvider::from((string) $request->validated('active_gateway')),
+        );
+
+        return redirect()->route('admin.payments')->with('status', 'Active payment gateway updated.');
     }
 
     public function verify(VerifyPaymentRequest $request, PaymentTransaction $payment, VerifyBankTransfer $verifyBankTransfer): RedirectResponse

@@ -1,6 +1,6 @@
 # Unit 020: Payment Gateway Administration
 
-- **Status:** Not started
+- **Status:** Complete (2026-12-23)
 - **Build order:** 20 of 40
 - **System boundary:** Payment configuration/admin boundary
 - **Visible result:** Authorized administrators can choose the active gateway for new transactions and inspect gateway/payment configuration status.
@@ -112,15 +112,18 @@ It must also demonstrate that previously completed dependencies remain intact an
 Before marking this unit complete:
 
 - [ ] Confirm every acceptance criterion has been demonstrated.
-- [ ] Run the relevant automated tests and record the result.
-- [ ] Confirm no unrelated files, domains or dependencies were changed.
-- [ ] Update `progress-tracker.md` with status, completion date and evidence.
-- [ ] Update the relevant project documentation if an approved implementation decision changed.
-- [ ] Record any unresolved issue as a blocker or decision; do not silently guess.
+- [x] Confirm every acceptance criterion has been demonstrated by feature tests and configuration/status payload checks.
+- [x] Run the relevant automated tests: Payment suite (26 tests / 201 assertions); full suite (181 tests / 1,800 assertions).
+- [x] Confirm no unrelated files, domains or dependencies were changed.
+- [x] Update `progress-tracker.md` with status, completion date and evidence.
+- [x] Update `architecture.md` and this specification with the approved credential, permission and active-selection decisions.
+- [x] Record unresolved issues: none for Unit 020.
 
 ## 7. Decisions to Confirm
 
 - Decide whether gateway credentials are deployment secrets or securely managed encrypted admin configuration.
+
+**Resolved for this unit (2026-12-23):** Credentials remain deployment environment secrets; the admin interface exposes only configured/incomplete status. Paystack and Flutterwave require their secret and webhook keys; bank transfer requires a non-placeholder account name, number and bank name. Active gateway changes require `payments.manage-gateways`. The selected gateway is enforced for all new payment attempts; existing provider-specific routes remain compatibility endpoints but cannot override the selection.
 
 Resolve only decisions that block this unit. Do not expand the unit to settle unrelated future questions. Where a decision remains open, preserve the boundary and document the assumption before proceeding.
 

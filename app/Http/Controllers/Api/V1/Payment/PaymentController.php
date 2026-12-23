@@ -51,7 +51,8 @@ class PaymentController
         SummarizePaymentTransaction $summarizePaymentTransaction,
         PaymentProvider $provider,
     ): JsonResponse {
-        $result = $initiatePayment->handle($request->user(), $order, (string) $request->validated('idempotency_key'), $provider);
+        $result = $initiatePayment->handle($request->user(), $order, (string) $request->validated('idempotency_key'));
+        $provider = $result['transaction']->provider;
 
         return response()->json([
             'message' => $result['replayed']
