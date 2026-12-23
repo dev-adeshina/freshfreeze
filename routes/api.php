@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Auth\CustomerAuthController;
+use App\Http\Controllers\Api\V1\Cart\CartController;
 use App\Http\Controllers\Api\V1\Catalog\ProductCategoryController as CatalogCategoryController;
 use App\Http\Controllers\Api\V1\Catalog\ProductController as CatalogProductController;
 use App\Http\Controllers\Api\V1\Customer\CustomerAddressController;
@@ -60,5 +61,15 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::post('/addresses/{address}/default', [CustomerAddressController::class, 'setDefault'])
                 ->whereNumber('address')
                 ->name('addresses.default');
+
+            Route::get('/cart', [CartController::class, 'show'])->name('cart.show');
+            Route::post('/cart/items', [CartController::class, 'store'])->name('cart.items.store');
+            Route::put('/cart/items/{cartItem}', [CartController::class, 'update'])
+                ->whereNumber('cartItem')
+                ->name('cart.items.update');
+            Route::delete('/cart/items/{cartItem}', [CartController::class, 'destroy'])
+                ->whereNumber('cartItem')
+                ->name('cart.items.destroy');
+            Route::post('/cart/validate', [CartController::class, 'validateCart'])->name('cart.validate');
         });
 });

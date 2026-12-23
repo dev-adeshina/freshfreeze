@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import * as catalogActions from '@/actions/App/Http/Controllers/Customer/CatalogController';
 import PublicLayout from '../../layouts/PublicLayout';
@@ -35,14 +35,30 @@ function availabilityFor(product: CatalogProduct, variation: CatalogVariation | 
 }
 
 export default function ProductDetail({ product = null, catalogError = null }: ProductDetailProps) {
+  const { props } = usePage<{ auth?: { user?: { id: number } | null }; flash?: { status?: string | null } }>();
   const variations = product?.variations ?? [];
   const [selectedId, setSelectedId] = useState<number | null>(variations[0]?.id ?? null);
   const selected = useMemo(() => variations.find((v) => v.id === selectedId) ?? variations[0] ?? null, [selectedId, variations]);
   const [quantity, setQuantity] = useState<string>(variations[0]?.min_quantity ?? '1');
+  const [adding, setAdding] = useState(false);
+  const isLoggedIn = Boolean(props.auth?.user);
 
   const selectVariation = (variation: CatalogVariation) => {
     setSelectedId(variation.id);
     setQuantity(variation.min_quantity);
+  };
+
+  const addToCart = () => {
+    if (!selected) return;
+    if (!isLoggedIn) {
+      router.visit('/customer/login');
+      return;
+    }
+    router.post('/cart/items', { product_variation_id: selected.id, quantity }, {
+      preserveScroll: true,
+      onStart: () => setAdding(true),
+      onFinish: () => setAdding(false),
+    });
   };
 
   if (catalogError) {
@@ -168,12 +184,13 @@ export default function ProductDetail({ product = null, catalogError = null }: P
               <div className="mt-5">
                 <button
                   type="button"
-                  disabled
-                  className="inline-flex w-full cursor-not-allowed items-center justify-center rounded-[12px] bg-[var(--color-neutral-bg)] px-6 py-3 text-sm font-semibold text-[var(--color-text-disabled)]"
+                  disabled={!selected || adding || (!selected?.in_stock && !product.is_pre_order_eligible)}
+                  onClick={addToCart}
+                  className="inline-flex w-full items-center justify-center rounded-[12px] bg-[var(--color-brand-600)] px-6 py-3 text-sm font-semibold text-white hover:bg-[var(--color-brand-700)] disabled:cursor-not-allowed disabled:bg-[var(--color-neutral-bg)] disabled:text-[var(--color-text-disabled)]"
                 >
-                  {selected?.in_stock ? 'Add to cart (available in checkout unit)' : product.is_pre_order_eligible ? 'Pre-order (available in checkout unit)' : 'Currently unavailable'}
+                  {adding ? 'Adding...' : !isLoggedIn ? 'Sign in to add to cart' : selected?.in_stock ? 'Add to cart' : product.is_pre_order_eligible ? 'Add pre-order to cart' : 'Currently unavailable'}
                 </button>
-                <p className="mt-2 text-xs text-[var(--color-text-muted)]">Cart and checkout are handled in a later unit. This page shows live product, price and availability information.</p>
+                <p className="mt-2 text-xs text-[var(--color-text-muted)]">Price and stock are revalidated by the server when you add or update cart items.</p>
               </div>
             </div>
 

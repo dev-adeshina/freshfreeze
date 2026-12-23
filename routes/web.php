@@ -10,6 +10,7 @@ use App\Http\Controllers\Auth\CustomerAuthController;
 use App\Http\Controllers\Auth\StaffAuthController;
 use App\Http\Controllers\Auth\StaffNewPasswordController;
 use App\Http\Controllers\Auth\StaffPasswordResetLinkController;
+use App\Http\Controllers\Customer\CartController;
 use App\Http\Controllers\Customer\CatalogController as CustomerCatalogController;
 use App\Http\Controllers\Customer\CustomerAddressController as CustomerWebAddressController;
 use App\Http\Controllers\Customer\CustomerProfileController as CustomerWebProfileController;
@@ -32,7 +33,17 @@ Route::get('/shop', [CustomerCatalogController::class, 'index'])->name('shop');
 Route::get('/products/{product}', [CustomerCatalogController::class, 'show'])
     ->where('product', '[A-Za-z0-9._-]+')
     ->name('product');
-Route::inertia('/cart', 'customer/Cart')->name('cart');
+Route::get('/cart', [CartController::class, 'show'])->name('cart');
+Route::middleware(['auth:web', 'account.type:customer'])->group(function (): void {
+    Route::post('/cart/items', [CartController::class, 'store'])->name('cart.items.store');
+    Route::put('/cart/items/{cartItem}', [CartController::class, 'update'])
+        ->whereNumber('cartItem')
+        ->name('cart.items.update');
+    Route::delete('/cart/items/{cartItem}', [CartController::class, 'destroy'])
+        ->whereNumber('cartItem')
+        ->name('cart.items.destroy');
+    Route::post('/cart/validate', [CartController::class, 'validateCart'])->name('cart.validate');
+});
 Route::inertia('/checkout', 'customer/Checkout')->name('checkout');
 Route::inertia('/order-confirmation', 'customer/OrderConfirmation')->name('confirmation');
 Route::get('/account', [CustomerProfilePageController::class, 'show'])->name('account');

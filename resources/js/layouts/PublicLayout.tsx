@@ -1,8 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { PropsWithChildren, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
-import { readCart, cartCount as countCart } from '../data/customer/cart';
-
 const navItems = [
   { label: 'Home', href: '/' },
   { label: 'Shop', href: '/shop' },
@@ -11,17 +9,9 @@ const navItems = [
 ];
 
 export default function PublicLayout({ children, cartCount, notice }: PropsWithChildren<{ cartCount?: number; notice?: ReactNode }>) {
-  const { url } = usePage();
+  const { url, props } = usePage<{ cartCount?: number }>();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [localCount, setLocalCount] = useState(cartCount ?? 0);
-  useEffect(() => {
-    const sync = () => setLocalCount(countCart(readCart()));
-    sync();
-    window.addEventListener('storage', sync);
-    window.addEventListener('ff-cart-updated', sync);
-    return () => { window.removeEventListener('storage', sync); window.removeEventListener('ff-cart-updated', sync); };
-  }, []);
-  const resolvedCartCount = cartCount ?? localCount;
+  const resolvedCartCount = cartCount ?? props.cartCount ?? 0;
   const isActive = (href: string) => {
     if (href === '/') return url === '/';
     if (href === '/shop') return url.startsWith('/shop') || url.startsWith('/products') || url.startsWith('/cart') || url.startsWith('/checkout') || url.startsWith('/order-confirmation');

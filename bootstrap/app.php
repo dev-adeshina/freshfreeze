@@ -43,6 +43,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 return route('admin.login');
             }
 
+            if ($request->is('cart') || $request->is('cart/*')) {
+                return route('customer.login');
+            }
+
             return route('home');
         });
     })
@@ -60,7 +64,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 return response()->json([
                     'message' => $exception->getMessage() ?: 'The given data was invalid.',
                     'errors' => $exception->errors(),
-                ], 422);
+                ], $exception->status);
             }
 
             if ($exception instanceof AuthenticationException) {

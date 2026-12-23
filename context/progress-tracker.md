@@ -8,7 +8,11 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 013 implemented and verified: customer home/shop/product pages render live published catalogue data with search/category filters, variation/unit/price selection, truthful availability/pre-order states, and safe empty/error handling.
+- Unit 014 implemented and verified: authenticated customer cart persists per account, cart CRUD/validation uses server-side pricing and availability rules, and the web cart UI shows server-recalculated totals with in-stock/pre-order issue states.
+
+## In Progress
+
+- None.
 
 ## Completed
 
@@ -100,13 +104,19 @@ Update this file after every meaningful implementation change.
   - Evidence: `npm run types:check` (pass); `vendor/bin/pint --dirty --format agent` (pass); `npm run build` (pass); `php artisan test --compact tests/Feature/CustomerCatalogueExperienceTest.php` (pass, 4 tests / 164 assertions); `php artisan test --compact tests/Feature/CustomerFoundationTest.php tests/Feature/Catalog/CatalogManagementTest.php` (pass, 37 tests / 294 assertions); `php artisan test --compact` (pass, 139 tests / 1296 assertions).
   - Unit 013 §7 remains unconfirmed: search is limited to name/description plus category filter; no additional sort/filter options added.
 
+- Unit 014 — Shopping Cart (COMPLETE, 2026-12-23)
+  - Added persistent authenticated-customer cart tables/models (`carts`, `cart_items`) and Cart domain actions/queries (`ResolveCartForCustomer`, `ValidateCartLine`, `AddCartItem`, `UpdateCartItem`, `RemoveCartItem`, `GetCartSummary`). Cart lines are owned by the authenticated customer cart, validated against active published product/variation, variation min/max/step quantity rules, current server-side price (NGN kobo), and current availability; in-stock vs approved pre-order is distinguished and unavailable/non-preorder lines are blocked.
+  - Exposed customer web cart routes (`/cart`, `/cart/items*`, `/cart/validate`) and versioned API cart endpoints under `/api/v1/customer/cart*` (Sanctum customer ability). Totals/prices are recalculated server-side (`KoboMoney` + `QuoteVariationPrice` + `ListInventoryAvailability`); client-submitted price/total fields are ignored. Web cart UI now renders live cart state, server totals, quantity/update/remove controls, issue states, and checkout revalidation gate; product detail can add an in-stock or pre-order-eligible item to cart (guests prompted to sign in).
+  - Shared Inertia props now include `cartCount`; API validation exceptions honor custom status (404 for missing owned cart item). Unit 014 §7 remains open: guest cart persistence/merge not implemented (documented assumption: authenticated-customer cart only).
+  - Evidence: `php artisan test --compact tests/Feature/Cart/ShoppingCartTest.php` (pass, 6 tests / 101 assertions); `php artisan test --compact tests/Feature/Cart/ShoppingCartTest.php tests/Feature/CustomerFoundationTest.php tests/Feature/CustomerCatalogueExperienceTest.php` (pass, 24 tests / 371 assertions); `npm run types:check` (pass); `vendor/bin/pint --dirty --format agent` (pass); `npm run build` (pass); `php artisan migrate --force` / `php artisan migrate:status` (cart migrations applied on local MySQL); `php artisan test --compact` (pass, 145 tests / 1397 assertions).
+
 ## In Progress
 
 - None.
 
 ## Next Up
 
-- Unit 014 per the revised plan (confirm its specification before starting); Unit 008 §7, Unit 010 §7 and Unit 012 §7 assumptions remain open for confirmation; Unit 013 §7 search/sort scope remains unconfirmed (current implementation: name/description search + category filter only).
+- Unit 015 per the revised plan (confirm its specification before starting); Unit 008 §7, Unit 010 §7, Unit 012 §7, Unit 013 §7 and Unit 014 §7 assumptions remain open for confirmation.
 
 ## Open Questions
 

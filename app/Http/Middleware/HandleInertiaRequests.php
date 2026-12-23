@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Domains\Cart\Models\Cart;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -35,11 +36,25 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+        $cartCount = 0;
+
+        if ($user && $user->isCustomer() && $user->is_active) {
+            $cartCount = (int) (Cart::query()
+                ->where('user_id', $user->id)
+                ->withCount('items')
+                ->value('items_count') ?? 0);
+        }
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user,
+            ],
+            'cartCount' => $cartCount,
+            'flash' => [
+                'status' => $request->session()->get('status'),
             ],
         ];
     }
