@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Catalog;
 
 use App\Domains\Catalog\Queries\FindPublicProduct;
+use App\Domains\Catalog\Queries\GetProductRecommendations;
 use App\Domains\Catalog\Queries\ListPublicProducts;
 use App\Http\Resources\Catalog\ProductResource;
 use Illuminate\Http\JsonResponse;
@@ -36,6 +37,22 @@ class ProductController
 
         return response()->json([
             'product' => (new ProductResource($resolved))->resolve(),
+        ]);
+    }
+
+    public function recommendations(string $product, FindPublicProduct $findPublicProduct, GetProductRecommendations $getProductRecommendations): JsonResponse
+    {
+        $baseProduct = $findPublicProduct->handle($product);
+
+        try {
+            $recommended = $getProductRecommendations->handle($baseProduct);
+        } catch (\Throwable $e) {
+            // Recommendation retrieval must never block the catalogue.
+            $recommended = [];
+        }
+
+        return response()->json([
+            'recommendations' => ProductResource::collection($recommended)->resolve(),
         ]);
     }
 }

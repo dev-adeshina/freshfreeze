@@ -6,9 +6,11 @@ use App\Domains\Cart\Actions\AddCartItem;
 use App\Domains\Cart\Actions\RemoveCartItem;
 use App\Domains\Cart\Actions\UpdateCartItem;
 use App\Domains\Cart\Models\CartItem;
+use App\Domains\Cart\Queries\GetCartRecommendations;
 use App\Domains\Cart\Queries\GetCartSummary;
 use App\Http\Requests\Cart\StoreCartItemRequest;
 use App\Http\Requests\Cart\UpdateCartItemRequest;
+use App\Http\Resources\Catalog\ProductResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -21,6 +23,20 @@ class CartController
 
         return response()->json([
             'cart' => $summary,
+        ]);
+    }
+
+    public function recommendations(Request $request, GetCartRecommendations $getCartRecommendations): JsonResponse
+    {
+        try {
+            $recommended = $getCartRecommendations->handle($request->user());
+        } catch (\Throwable $e) {
+            // Recommendation retrieval must never block the cart.
+            $recommended = [];
+        }
+
+        return response()->json([
+            'recommendations' => ProductResource::collection($recommended)->resolve(),
         ]);
     }
 

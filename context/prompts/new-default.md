@@ -1,6 +1,6 @@
 Read and follow `@AGENTS.md` as the project's permanent development instructions.
 
-Read `@context/specs/units/042-administrator-recommendation-management.md` as the authoritative specification for this task.
+Read `@context/specs/units/043-customer-recommendation-retrieval-api.md` as the authoritative specification for this task.
 
 Before implementation:
 

@@ -32,6 +32,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('/{product}', [CatalogProductController::class, 'show'])
             ->where('product', '[A-Za-z0-9._-]+')
             ->name('show');
+        Route::get('/{product}/recommendations', [CatalogProductController::class, 'recommendations'])
+            ->where('product', '[A-Za-z0-9._-]+')
+            ->name('recommendations');
     });
 
     Route::get('/inventory/availability', [AvailabilityController::class, 'index'])->name('inventory.availability');
@@ -87,6 +90,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 ->name('addresses.default');
 
             Route::get('/cart', [CartController::class, 'show'])->name('cart.show');
+            Route::get('/cart/recommendations', [CartController::class, 'recommendations'])->name('cart.recommendations');
             Route::post('/cart/items', [CartController::class, 'store'])->name('cart.items.store');
             Route::put('/cart/items/{cartItem}', [CartController::class, 'update'])
                 ->whereNumber('cartItem')

@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 043 — (next unit pending).
+- Unit 044 — (next unit pending).
 
 ## In Progress
 
@@ -33,6 +33,13 @@ Update this file after every meaningful implementation change.
   - Admin Recommendations card on ProductDetail: create, reorder, activate, deactivate, remove one-directional recommendation associations (`permission:catalog.manage`).
   - Added `Product::recommendations()`, `ProductRecommendationResource`, `StoreProductRecommendationRequest`, `ProductRecommendationController` (store/update/activate/deactivate/destroy + catalog audits), `ProductController::search()` autocomplete, `/products/{product}/recommendations` sub-routes + `GET /products/search`.
   - Full regression suite green (235 tests / 2,458 assertions); `vendor/bin/pint --dirty --format agent` passed; `npm run types:check` clean.
+
+- Unit 043 — Customer Recommendation Retrieval API (COMPLETE, 2026-12-24).
+  - Read-only customer-facing API endpoints for product and cart recommendations.
+  - `GET /api/v1/products/{product}/recommendations` — active, eligible, published recommended products in configured order, max 4, with current price/availability via existing Pricing/Catalog/Inventory services; `ProductController::recommendations`.
+  - `GET /api/v1/cart/recommendations` — aggregated from the authenticated customer's cart, de-duplicated, excludes cart products, max 4; `CartController::recommendations` (Sanctum `customer:access`).
+  - Domain queries: `GetProductRecommendations` (Catalog), `GetCartRecommendations` (Cart); retrieval failures are caught and return empty lists so catalogue/cart/checkout are never blocked.
+  - Routes + wayfinder actions regenerated; `RecommendationRetrievalTest` (7 tests / 25 assertions); full suite 242 tests / 2,483 assertions green; pint and types:check clean.
 
 ## Completed
 - Unit 039 — Production Deployment (COMPLETE, 2026-12-24).
