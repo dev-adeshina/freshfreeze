@@ -1,6 +1,6 @@
 Read and follow `@AGENTS.md` as the project's permanent development instructions.
 
-Read `@context/specs/units/033-administrative-business-dashboard.md` as the authoritative specification for this task.
+Read `@context/specs/units/034-staff-management-and-administrative-audit.md` as the authoritative specification for this task.
 
 Before implementation:
 
