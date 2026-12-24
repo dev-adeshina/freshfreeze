@@ -1,6 +1,6 @@
 Read and follow `@AGENTS.md` as the project's permanent development instructions.
 
-Read `@context/specs/units/031-referral-programme.md` as the authoritative specification for this task.
+Read `@context/specs/units/032-customer-order-history-reordering.md` as the authoritative specification for this task.
 
 Before implementation:
 

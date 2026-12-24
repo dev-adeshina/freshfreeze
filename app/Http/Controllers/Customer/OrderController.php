@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Customer;
 
-use App\Domains\Order\Actions\CancelOrder;
+use App\Domains\Cart\Actions\ReorderFromOrder;
 use App\Domains\Order\Actions\CreateOrderFromCart;
 use App\Domains\Order\Enums\OrderChannel;
 use App\Domains\Order\Models\Order;
@@ -89,6 +89,20 @@ class OrderController
         $cancelOrder->handle($order, $request->user(), $validated['reason'] ?? null);
 
         return redirect()->route('orders')->with('status', 'Order cancelled.');
+    }
+
+    public function reorder(Request $request, Order $order, ReorderFromOrder $reorderFromOrder): RedirectResponse
+    {
+        abort_unless($order->belongsToCustomer($request->user()), 404);
+
+        $result = $reorderFromOrder->handle($request->user(), $order);
+
+        $message = count($result['added']).' item(s) added to cart.';
+        if (count($result['skipped']) > 0) {
+            $message .= ' '.count($result['skipped']).' item(s) skipped.';
+        }
+
+        return redirect()->route('cart')->with('status', $message);
     }
 
     public function store(StoreOrderRequest $request, CreateOrderFromCart $createOrderFromCart): RedirectResponse

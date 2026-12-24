@@ -54,6 +54,9 @@ Route::middleware(['auth:web', 'account.type:customer'])->group(function (): voi
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])
         ->whereNumber('order')
         ->name('orders.cancel');
+    Route::post('/orders/{order}/reorder', [OrderController::class, 'reorder'])
+        ->whereNumber('order')
+        ->name('orders.reorder');
     Route::post('/cart/items', [CartController::class, 'store'])->name('cart.items.store');
     Route::put('/cart/items/{cartItem}', [CartController::class, 'update'])
         ->whereNumber('cartItem')

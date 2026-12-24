@@ -8,15 +8,22 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 031 — Referral Programme.
+- Unit 032 — Customer Order History and Reordering.
 
 ## In Progress
 
 - None.
 
 
+
 ## Completed
 
+- Unit 032 — Customer Order History and Reordering (COMPLETE, 2026-12-24).
+  - Added `ReorderFromOrder` cart action that copies eligible order items into the current cart, revalidating product publication/variation/price/stock via existing cart validation; unavailable/changed items are surfaced as skipped.
+  - Added customer web `POST /orders/{order}/reorder` route and controller action (ownership enforced, no automatic charge/order).
+  - Evidence: full suite passed (235 tests / 2,458 assertions); pint passed.
+
+## Completed
 - Unit 031 — Referral Programme (COMPLETE, 2026-12-24).
   - Added referral tables (codes, attributions, rewards), domain models and actions (generate code, attribute referral with self-referral rejection, process qualifying purchase >= ₦20,000, redeem reward idempotently).
   - Hooked reward processing into delivery completion.
