@@ -8,11 +8,15 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 026 — Notification Infrastructure (in-app + email slice done; push deferred to Revisit 004).
+- Resolve deferred Unit 026 push/provider scope (Revisit 004) before marking Unit 026 complete; otherwise proceed to the next planned unit.
 
 ## In Progress
 
-- Unit 026 — Notification Infrastructure (IN PROGRESS; push/provider deferred per `context/revisits-note/visit-004.md`).
+- None.
+
+## Partial Completion
+
+- Unit 026 — Notification Infrastructure (PARTIALLY COMPLETE; in-app + email slice implemented, push/provider deferred per `context/revisits-note/visit-004.md`).
   - Dependencies Unit 003 (Laravel Application Foundation) and Unit 006 (Identity and Access Management) are complete. The Laravel `notifications` table and OTP-only WhatsApp notification exist.
   - Approved launch slice (implemented): in-app database notifications + queued email (when customer email exists), code-managed Communication-domain templates, mapped events (order status change, payment verification, rider assignment). Implemented after-commit domain events, listeners/action, immediate in-app persistence, queued email, failure logging, customer-owned API list/read endpoints, and authenticated staff notifications page/read.
   - Verification: `php artisan test --compact tests/Feature/NotificationInfrastructureTest.php` passed (7 tests / 41 assertions); focused regression `... NotificationInfrastructureTest.php tests/Feature/Api/V1/FoundationTest.php tests/Feature/Customer/CustomerManagementTest.php tests/Feature/Order/OrderManagementTest.php tests/Feature/Payment/BankTransferPaymentTest.php tests/Feature/Delivery/DeliveryManagementTest.php` passed (44 tests / 430 assertions); full suite `php artisan test --compact` passed (211 tests / 2,162 assertions). `vendor/bin/pint --dirty --format agent`, `npm run types:check`, `npm run build`, and `git diff --check` passed. One earlier parallel test/build run hit a Vite manifest race; rerun after build passed.
