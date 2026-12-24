@@ -46,6 +46,8 @@ return [
         // auto: use fixed dev OTP in local when configured; live: force Meta delivery; fixed: force local fixed OTP (deferred live delivery).
         'otp_mode' => env('WHATSAPP_OTP_MODE', 'auto'),
         'dev_otp' => env('WHATSAPP_DEV_OTP', '123456'),
+        'webhook_verify_token' => env('WHATSAPP_WEBHOOK_VERIFY_TOKEN'),
+        'app_secret' => env('WHATSAPP_APP_SECRET'),
     ],
 
 ];

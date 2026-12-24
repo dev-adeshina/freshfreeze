@@ -8,11 +8,19 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Resolve deferred Unit 026 push/provider scope (Revisit 004) before marking Unit 026 complete; otherwise proceed to the next planned unit.
+- Unit 028 — WhatsApp Integration.
 
 ## In Progress
 
 - None.
+
+## Completed
+
+- Unit 028 — WhatsApp Integration (COMPLETE, 2026-12-24).
+  - Dependencies verified: Units 007, 008, 016, 021 complete; Unit 026 approved in-app+email slice implemented (push/provider deferred by Revisit 004, not required). Existing Meta WhatsApp Cloud API OTP client was extended for safe text sends.
+  - Added Meta WhatsApp webhook verification + signed inbound webhook (`GET/POST /api/v1/whatsapp/webhook`) with `X-Hub-Signature-256` HMAC verification, idempotent provider-message processing, conversation/message metadata persistence, and outbound status tracking.
+  - Added WhatsApp bot flow using current backend catalogue/pricing/availability data: product enquiries, human handoff (`agent`/`human`), and verified linked-customer order placement through central `CreateOrderFromCart` (`OrderChannel::WhatsApp`) with cart/price/stock/address/delivery validation. Unlinked/inactive customers cannot place orders or access private order details; provider/send failures are logged without corrupting order state.
+  - Evidence: `php artisan test --compact tests/Feature/WhatsApp/WhatsAppIntegrationTest.php` passed (6 tests / 29 assertions); focused regression `php artisan test --compact tests/Feature/Order/CheckoutAndOrderCreationTest.php tests/Feature/Cart/ShoppingCartTest.php tests/Feature/Catalog/CatalogManagementTest.php tests/Feature/Customer/CustomerManagementTest.php` passed (46 tests / 528 assertions); full suite `php artisan test --compact` passed (225 tests / 2,314 assertions); `vendor/bin/pint --dirty --format agent` passed; `git diff --check` passed.
 
 ## Partial Completion
 
@@ -199,7 +207,7 @@ Update this file after every meaningful implementation change.
 
 ## Next Up
 
-- Resolve deferred Unit 026 push/provider scope (Revisit 004). Unit 008 §7, Unit 010 §7, Unit 012 §7, Unit 013 §7, Unit 014 §7, Unit 015 §7 and Unit 016 §7 assumptions remain open for confirmation; Unit 017 automatic bank-transfer verification/provider remains deferred. Unit 019's sandbox checkout revisit remains documented in `context/revisits-note/visit-003.md`.
+- Resolve deferred Unit 026 push/provider scope (Revisit 004). Confirm Unit 028 WhatsApp provider/template/capability decisions (§7) and run live Meta sandbox/approved-template verification with real credentials. Unit 008 §7, Unit 010 §7, Unit 012 §7, Unit 013 §7, Unit 014 §7, Unit 015 §7 and Unit 016 §7 assumptions remain open for confirmation; Unit 017 automatic bank-transfer verification/provider remains deferred. Unit 019's sandbox checkout revisit remains documented in `context/revisits-note/visit-003.md`.
 
 ## Open Questions
 

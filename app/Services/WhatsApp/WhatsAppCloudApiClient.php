@@ -10,17 +10,6 @@ class WhatsAppCloudApiClient
 {
     public function sendAuthenticationOtp(string $phone, string $code): void
     {
-        $token = (string) config('services.whatsapp.access_token');
-        $phoneNumberId = (string) config('services.whatsapp.phone_number_id');
-
-        if ($token === '' || $phoneNumberId === '') {
-            throw new WhatsAppDeliveryException('WhatsApp Cloud API credentials are not configured.', [
-                'provider' => 'meta_whatsapp_cloud',
-                'reason' => 'missing_credentials',
-            ]);
-        }
-
-        $to = ltrim($phone, '+');
         $templateName = (string) config('services.whatsapp.otp_template', 'otp_auth');
         $languageCode = (string) config('services.whatsapp.otp_template_language', 'en');
 
@@ -44,22 +33,54 @@ class WhatsAppCloudApiClient
             ];
         }
 
+        $this->sendMessage($phone, [
+            'messaging_product' => 'whatsapp',
+            'to' => ltrim($phone, '+'),
+            'type' => 'template',
+            'template' => [
+                'name' => $templateName,
+                'language' => ['code' => $languageCode],
+                'components' => $components,
+            ],
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function sendText(string $phone, string $body): ?array
+    {
+        return $this->sendMessage($phone, [
+            'messaging_product' => 'whatsapp',
+            'to' => ltrim($phone, '+'),
+            'type' => 'text',
+            'text' => ['body' => $body],
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>|null
+     */
+    public function sendMessage(string $phone, array $payload): ?array
+    {
+        $token = (string) config('services.whatsapp.access_token');
+        $phoneNumberId = (string) config('services.whatsapp.phone_number_id');
+
+        if ($token === '' || $phoneNumberId === '') {
+            throw new WhatsAppDeliveryException('WhatsApp Cloud API credentials are not configured.', [
+                'provider' => 'meta_whatsapp_cloud',
+                'reason' => 'missing_credentials',
+            ]);
+        }
+
         try {
             $response = Http::baseUrl('https://graph.facebook.com/v22.0')
                 ->timeout(10)
                 ->withToken($token)
                 ->acceptJson()
                 ->asJson()
-                ->post("/{$phoneNumberId}/messages", [
-                    'messaging_product' => 'whatsapp',
-                    'to' => $to,
-                    'type' => 'template',
-                    'template' => [
-                        'name' => $templateName,
-                        'language' => ['code' => $languageCode],
-                        'components' => $components,
-                    ],
-                ]);
+                ->post("/{$phoneNumberId}/messages", $payload);
         } catch (ConnectionException $exception) {
             throw new WhatsAppDeliveryException('Unable to connect to WhatsApp Cloud API.', [
                 'provider' => 'meta_whatsapp_cloud',
@@ -68,6 +89,10 @@ class WhatsAppCloudApiClient
         }
 
         $this->throwIfFailed($response);
+
+        $json = $response->json();
+
+        return is_array($json) ? $json : null;
     }
 
     private function throwIfFailed(Response $response): void
