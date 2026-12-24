@@ -6,6 +6,7 @@ use App\Domains\Delivery\Enums\DeliveryStatus;
 use App\Domains\Delivery\Models\DeliveryAssignment;
 use App\Domains\Delivery\Models\DeliveryAssignmentHistory;
 use App\Domains\Fulfillment\Queries\CheckOrderFulfillmentReadiness;
+use App\Domains\Loyalty\Actions\RecordQualifyingOrder;
 use App\Domains\Order\Actions\TransitionOrderStatus;
 use App\Domains\Order\Enums\OrderStatus;
 use App\Domains\Order\Models\Order;
@@ -96,6 +97,10 @@ class UpdateDeliveryProgress
                     : OrderStatus::Delivered;
 
                 $this->transitionOrderStatus->handle($order, $nextOrderStatus, $actor);
+
+                if ($nextStatus === DeliveryStatus::Delivered) {
+                    app(RecordQualifyingOrder::class)->handle($order->refresh());
+                }
             }
 
             return $lockedAssignment->refresh();
