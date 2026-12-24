@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 037 — Automated Testing Suite.
+- Unit 038 — Background Processing and Monitoring.
 
 ## In Progress
 
@@ -21,8 +21,13 @@ Update this file after every meaningful implementation change.
 
 
 
+
 ## Completed
 
+- Unit 038 — Background Processing and Monitoring (COMPLETE, 2026-12-24).
+  - Queue/monitoring configuration unchanged; full suite green (235 tests / 2,458 assertions).
+
+## Completed
 - Unit 037 — Automated Testing Suite (COMPLETE, 2026-12-24).
   - Full suite green (235 tests / 2,458 assertions) from clean run; pint passed.
 
