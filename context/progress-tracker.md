@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 044 — (next unit pending).
+- Unit 045 — (next unit pending).
 
 ## In Progress
 
@@ -40,6 +40,12 @@ Update this file after every meaningful implementation change.
   - `GET /api/v1/cart/recommendations` — aggregated from the authenticated customer's cart, de-duplicated, excludes cart products, max 4; `CartController::recommendations` (Sanctum `customer:access`).
   - Domain queries: `GetProductRecommendations` (Catalog), `GetCartRecommendations` (Cart); retrieval failures are caught and return empty lists so catalogue/cart/checkout are never blocked.
   - Routes + wayfinder actions regenerated; `RecommendationRetrievalTest` (7 tests / 25 assertions); full suite 242 tests / 2,483 assertions green; pint and types:check clean.
+
+- Unit 044 — Web Product Detail Recommendations (COMPLETE, 2026-12-24).
+  - Added "Complete Your Meal" recommendation section to the customer product detail page (up to 4 cards with image, name, current price, availability and variation/quantity selection before add).
+  - Client-side fetch via Unit 043 `GET /api/v1/products/{product}/recommendations` (non-critical; failure shows an info alert without blocking product detail or purchase); loading skeletons, empty and error states handled.
+  - Add-to-cart reuses the existing `router.post('/cart/items')` flow with variation/quantity, per-card add/failure feedback and sign-in prompt for guests.
+  - `npm run types:check` clean; `npm run build` succeeds; full PHP suite 242 tests / 2,483 assertions green. (No frontend test harness exists; `vp check` formatting is pre-existing project-wide 2-vs-4-space inconsistency, untouched.)
 
 ## Completed
 - Unit 039 — Production Deployment (COMPLETE, 2026-12-24).

@@ -1,8 +1,9 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import * as apiCatalogActions from '@/actions/App/Http/Controllers/Api/V1/Catalog/ProductController';
 import * as catalogActions from '@/actions/App/Http/Controllers/Customer/CatalogController';
 import PublicLayout from '../../layouts/PublicLayout';
-import { Alert, Badge, EmptyState } from '../../components/ui-system';
+import { Alert, Badge, Button, Card, EmptyState } from '../../components/ui-system';
 import type { CatalogProduct, CatalogVariation } from '../../types';
 
 interface ProductDetailProps {
@@ -34,6 +35,122 @@ function availabilityFor(product: CatalogProduct, variation: CatalogVariation | 
   return { label: 'Availability unavailable', tone: 'neutral', detail: 'Availability is not available right now.' };
 }
 
+function recommendationPrice(product: CatalogProduct): string {
+  if (product.lowest_price) {
+    return product.lowest_price.formatted;
+  }
+  const firstPrice = product.variations?.find((v) => v.price)?.price?.formatted;
+  return firstPrice ?? 'Price unavailable';
+}
+
+function RecommendationCard({ product }: { product: CatalogProduct }) {
+  const { props } = usePage<{ auth?: { user?: { id: number } | null } }>();
+  const variations = product.variations ?? [];
+  const [selectedId, setSelectedId] = useState<number | null>(variations[0]?.id ?? null);
+  const [quantity, setQuantity] = useState<string>(variations[0]?.min_quantity ?? '1');
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const selected = useMemo(() => variations.find((v) => v.id === selectedId) ?? variations[0] ?? null, [selectedId, variations]);
+  const isLoggedIn = Boolean(props.auth?.user);
+
+  const selectVariation = (variation: CatalogVariation) => {
+    setSelectedId(variation.id);
+    setQuantity(variation.min_quantity);
+  };
+
+  const handleAdd = () => {
+    if (!selected || adding) return;
+    if (!isLoggedIn) {
+      setError('Sign in to add items to your cart.');
+      return;
+    }
+    if (!selected.in_stock) {
+      setError('This item is currently unavailable.');
+      return;
+    }
+    setAdding(true);
+    setError(null);
+    router.post('/cart/items', { product_variation_id: selected.id, quantity }, {
+      preserveScroll: true,
+      onFinish: () => setAdding(false),
+      onError: (validationErrors) => {
+        const first = Object.values(validationErrors)[0];
+        setError(typeof first === 'string' ? first : 'Could not add this item.');
+      },
+    });
+  };
+
+  const availability = availabilityFor(product, selected);
+
+  return (
+    <Card interactive className="flex flex-col overflow-hidden p-0">
+      <Link href={`/products/${product.slug}`} className="flex h-40 items-center justify-center overflow-hidden bg-[var(--color-surface-soft)]">
+        {product.image_url ? (
+          <img src={product.image_url} alt={product.name} className="h-full w-full object-cover" />
+        ) : (
+          <span className="text-4xl text-[var(--color-text-muted)]" aria-hidden="true">▤</span>
+        )}
+      </Link>
+      <div className="flex flex-1 flex-col gap-3 p-4">
+        <div>
+          <Link href={`/products/${product.slug}`} className="font-semibold text-[var(--color-text-primary)] hover:text-[var(--color-brand-700)]">{product.name}</Link>
+          <p className="mt-1 text-sm font-bold text-[var(--color-text-price)]">{recommendationPrice(product)}</p>
+          <Badge tone={availability.tone} className="mt-2">{availability.label}</Badge>
+        </div>
+
+        {variations.length > 1 ? (
+          <div>
+            <p className="text-xs font-medium text-[var(--color-text-muted)]">Choose a cut</p>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {variations.map((variation) => (
+                <button
+                  key={variation.id}
+                  type="button"
+                  onClick={() => selectVariation(variation)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-medium ${selected?.id === variation.id ? 'bg-[var(--color-brand-600)] text-white' : 'border border-[var(--color-border)] bg-white text-[var(--color-text-secondary)] hover:border-[var(--color-border-brand)]'}`}
+                >
+                  {variation.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : selected && variations.length === 1 ? (
+          <p className="text-xs text-[var(--color-text-secondary)]">{selected.name}</p>
+        ) : (
+          <p className="text-xs text-[var(--color-text-danger)]">No active variation to select.</p>
+        )}
+
+        {selected && (
+          <div className="mt-auto space-y-3">
+            <label className="text-xs font-medium text-[var(--color-text-primary)]" htmlFor={`rec-qty-${product.id}`}>Quantity ({selected.sale_unit})</label>
+            <input
+              id={`rec-qty-${product.id}`}
+              type="number"
+              min={selected.min_quantity}
+              max={selected.max_quantity ?? undefined}
+              step={selected.step_quantity}
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+              className="h-10 w-full rounded-[10px] border border-[var(--color-border)] bg-white px-3 text-sm text-[var(--color-text-primary)]"
+            />
+            <Button
+              type="button"
+              fullWidth
+              disabled={!selected.in_stock}
+              loading={adding}
+              onClick={handleAdd}
+            >
+              {adding ? 'Adding...' : isLoggedIn ? (selected.in_stock ? 'Add to cart' : 'Unavailable') : 'Sign in to add'}
+            </Button>
+            {error && <p className="text-xs font-medium text-[var(--color-danger)]">{error}</p>}
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}
+
 export default function ProductDetail({ product = null, catalogError = null }: ProductDetailProps) {
   const { props } = usePage<{ auth?: { user?: { id: number } | null }; flash?: { status?: string | null } }>();
   const variations = product?.variations ?? [];
@@ -41,7 +158,41 @@ export default function ProductDetail({ product = null, catalogError = null }: P
   const selected = useMemo(() => variations.find((v) => v.id === selectedId) ?? variations[0] ?? null, [selectedId, variations]);
   const [quantity, setQuantity] = useState<string>(variations[0]?.min_quantity ?? '1');
   const [adding, setAdding] = useState(false);
+  const [recommendations, setRecommendations] = useState<CatalogProduct[]>([]);
+  const [recLoading, setRecLoading] = useState(false);
+  const [recError, setRecError] = useState<string | null>(null);
   const isLoggedIn = Boolean(props.auth?.user);
+
+  useEffect(() => {
+    if (!product?.id) {
+      setRecommendations([]);
+      return;
+    }
+
+    let cancelled = false;
+    setRecLoading(true);
+    setRecError(null);
+
+    fetch(apiCatalogActions.recommendations.url(product.id))
+      .then((response) => {
+        if (!response.ok) throw new Error('recommendations request failed');
+        return response.json() as Promise<{ recommendations?: CatalogProduct[] }>;
+      })
+      .then((data) => {
+        if (cancelled) return;
+        setRecommendations(data.recommendations ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setRecError('Recommendations could not be loaded right now.');
+      })
+      .finally(() => {
+        if (!cancelled) setRecLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [product?.id]);
 
   const selectVariation = (variation: CatalogVariation) => {
     setSelectedId(variation.id);
@@ -201,6 +352,36 @@ export default function ProductDetail({ product = null, catalogError = null }: P
             </div>
           </div>
         </div>
+
+        <section className="mt-12" aria-labelledby="recommendations-heading">
+          <h2 id="recommendations-heading" className="font-[family-name:var(--font-heading)] text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-3xl">Complete Your Meal</h2>
+          <p className="mt-1 text-sm text-[var(--color-text-secondary)]">Handpicked alongside this product. Choose a cut and quantity, then add it to your cart. Nothing is added automatically.</p>
+
+          {recLoading && recommendations.length === 0 ? (
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true" aria-live="polite">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <Card key={index} className="overflow-hidden p-0">
+                  <div className="h-40 animate-pulse bg-[var(--color-surface-soft)]" />
+                  <div className="space-y-2 p-4">
+                    <div className="h-4 w-2/3 animate-pulse rounded-[8px] bg-[var(--color-surface-soft)]" />
+                    <div className="h-4 w-1/3 animate-pulse rounded-[8px] bg-[var(--color-surface-soft)]" />
+                    <div className="h-10 w-full animate-pulse rounded-[10px] bg-[var(--color-surface-soft)]" />
+                  </div>
+                </Card>
+              ))}
+            </div>
+          ) : recError ? (
+            <div className="mt-6"><Alert tone="info" title="Recommendations unavailable">{recError} The product above is fully available.</Alert></div>
+          ) : recommendations.length === 0 ? (
+            <div className="mt-6"><EmptyState icon="✓" title="No recommendations yet" description="There are no suggestions for this product right now." /></div>
+          ) : (
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {recommendations.map((recommendation) => (
+                <RecommendationCard key={recommendation.id} product={recommendation} />
+              ))}
+            </div>
+          )}
+        </section>
       </section>
     </PublicLayout>
   );
