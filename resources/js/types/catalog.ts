@@ -67,6 +67,24 @@ export interface CatalogProduct {
   variations?: CatalogVariation[];
   variations_count?: number;
   lowest_price?: Pick<CatalogPrice, 'price_kobo' | 'currency' | 'formatted'> | null;
+  recommendations?: CatalogProductRecommendation[];
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface CatalogProductRecommendation {
+  id: number;
+  base_product_id: number;
+  recommended_product_id: number;
+  sort_order: number;
+  is_active: boolean;
+  recommended_product: {
+    id: number;
+    name: string;
+    slug: string;
+    is_published: boolean;
+    image_url: string | null;
+  };
   created_at?: string | null;
   updated_at?: string | null;
 }

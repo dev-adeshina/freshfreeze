@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminNotificationController;
 use App\Http\Controllers\Admin\Catalog\ProductCategoryController as AdminProductCategoryController;
 use App\Http\Controllers\Admin\Catalog\ProductController as AdminProductController;
+use App\Http\Controllers\Admin\Catalog\ProductRecommendationController as AdminProductRecommendationController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\Delivery\DeliveryOperationsController as AdminDeliveryOperationsController;
 use App\Http\Controllers\Admin\Delivery\DeliveryZoneController as AdminDeliveryZoneController;
@@ -156,6 +157,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             ->name('notifications.read');
 
         Route::get('/products', [AdminProductController::class, 'index'])->name('products');
+        Route::get('/products/search', [AdminProductController::class, 'search'])->name('products.search');
 
         Route::prefix('products')->name('products.')->group(function (): void {
             Route::get('/create', [AdminProductController::class, 'create'])->name('create');
@@ -180,6 +182,33 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
                 ->whereNumber('product')
                 ->middleware('permission:catalog.manage')
                 ->name('unpublish');
+
+            Route::prefix('{product}/recommendations')->name('recommendations.')->group(function (): void {
+                Route::post('/', [AdminProductRecommendationController::class, 'store'])
+                    ->whereNumber('product')
+                    ->middleware('permission:catalog.manage')
+                    ->name('store');
+                Route::put('/{recommendation}', [AdminProductRecommendationController::class, 'update'])
+                    ->whereNumber('product')
+                    ->whereNumber('recommendation')
+                    ->middleware('permission:catalog.manage')
+                    ->name('update');
+                Route::post('/{recommendation}/activate', [AdminProductRecommendationController::class, 'activate'])
+                    ->whereNumber('product')
+                    ->whereNumber('recommendation')
+                    ->middleware('permission:catalog.manage')
+                    ->name('activate');
+                Route::post('/{recommendation}/deactivate', [AdminProductRecommendationController::class, 'deactivate'])
+                    ->whereNumber('product')
+                    ->whereNumber('recommendation')
+                    ->middleware('permission:catalog.manage')
+                    ->name('deactivate');
+                Route::delete('/{recommendation}', [AdminProductRecommendationController::class, 'destroy'])
+                    ->whereNumber('product')
+                    ->whereNumber('recommendation')
+                    ->middleware('permission:catalog.manage')
+                    ->name('destroy');
+            });
         });
 
         Route::prefix('categories')->name('categories.')->group(function (): void {

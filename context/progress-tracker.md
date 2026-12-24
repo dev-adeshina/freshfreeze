@@ -8,12 +8,11 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- All 40 units complete; Unit 041 complete.
+- Unit 043 — (next unit pending).
 
 ## In Progress
 
 - None.
-
 
 
 
@@ -29,6 +28,11 @@ Update this file after every meaningful implementation change.
 - Unit 040 — Final Integration and Launch Validation (COMPLETE, 2026-12-24).
 - Unit 041 — Product Recommendation Associations (COMPLETE, 2026-12-24).
   - Full regression suite green (235 tests / 2,458 assertions); launch validation complete.
+
+- Unit 042 — Administrator Recommendation Management (COMPLETE, 2026-12-24).
+  - Admin Recommendations card on ProductDetail: create, reorder, activate, deactivate, remove one-directional recommendation associations (`permission:catalog.manage`).
+  - Added `Product::recommendations()`, `ProductRecommendationResource`, `StoreProductRecommendationRequest`, `ProductRecommendationController` (store/update/activate/deactivate/destroy + catalog audits), `ProductController::search()` autocomplete, `/products/{product}/recommendations` sub-routes + `GET /products/search`.
+  - Full regression suite green (235 tests / 2,458 assertions); `vendor/bin/pint --dirty --format agent` passed; `npm run types:check` clean.
 
 ## Completed
 - Unit 039 — Production Deployment (COMPLETE, 2026-12-24).

@@ -86,4 +86,12 @@ class Product extends Model
     {
         return $this->morphMany(CatalogAudit::class, 'subject');
     }
+
+    /**
+     * @return HasMany<ProductRecommendation, $this>
+     */
+    public function recommendations(): HasMany
+    {
+        return $this->hasMany(ProductRecommendation::class, 'base_product_id')->orderBy('sort_order')->orderBy('id');
+    }
 }

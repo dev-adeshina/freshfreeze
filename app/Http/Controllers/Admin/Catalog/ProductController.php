@@ -17,7 +17,9 @@ use App\Domains\Pricing\Support\KoboMoney;
 use App\Http\Requests\Admin\StoreProductRequest;
 use App\Http\Requests\Admin\UpdateProductRequest;
 use App\Http\Resources\Catalog\ProductCategoryResource;
+use App\Http\Resources\Catalog\ProductRecommendationResource;
 use App\Http\Resources\Catalog\ProductResource;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -43,6 +45,25 @@ class ProductController
             ],
             'flash' => ['status' => $request->session()->pull('status')],
         ]);
+    }
+
+    public function search(Request $request): JsonResponse
+    {
+        $search = $request->string('q')->toString() ?: null;
+
+        $products = Product::query()
+            ->where('is_published', true)
+            ->when($search, fn ($query) => $query->where('name', 'like', "%{$search}%"))
+            ->orderBy('name')
+            ->limit(20)
+            ->get(['id', 'name', 'slug'])
+            ->map(fn (Product $product): array => [
+                'id' => $product->id,
+                'name' => $product->name,
+                'slug' => $product->slug,
+            ]);
+
+        return response()->json($products);
     }
 
     public function create(Request $request, ListProductCategories $listProductCategories): Response
@@ -72,11 +93,12 @@ class ProductController
 
     public function show(Request $request, Product $product, ListProductPriceHistory $listProductPriceHistory): Response
     {
-        $product->load(['category', 'variations.price', 'catalogAudits.user']);
+        $product->load(['category', 'variations.price', 'catalogAudits.user', 'recommendations.recommendedProduct']);
         $priceHistories = $listProductPriceHistory->handle($product);
 
         return Inertia::render('admin/ProductDetail', [
             'product' => (new ProductResource($product))->resolve(),
+            'recommendations' => ProductRecommendationResource::collection($product->recommendations)->resolve(),
             'audits' => $product->catalogAudits->map(fn ($audit): array => [
                 'id' => $audit->id,
                 'event' => $audit->event,
