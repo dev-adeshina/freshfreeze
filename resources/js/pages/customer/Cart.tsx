@@ -1,8 +1,9 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useMemo, useState } from 'react';
 import { destroy as removeCartPackage, update as updateCartPackage } from '@/actions/App/Http/Controllers/Customer/CartPackageItemController';
 import PublicLayout from '../../layouts/PublicLayout';
 import { Alert, Badge, Button, Card, EmptyState } from '../../components/ui-system';
-import type { PromotionalPackageContent } from '../../types';
+import type { CatalogProduct, CatalogVariation, PromotionalPackageContent } from '../../types';
 
 interface CartPackageLine {
   id: number | null;
@@ -58,6 +59,7 @@ interface CartSummary {
 
 type PageProps = {
   cart: CartSummary | null;
+  recommendations?: CatalogProduct[];
   canManageCart: boolean;
   flash?: { status?: string | null };
   errors?: Record<string, string>;
@@ -68,9 +70,130 @@ function formatQty(value: string): string {
   return value.replace(/\.00$/, '').replace(/(\.\d*[1-9])0+$/, '$1');
 }
 
+function recommendationPrice(product: CatalogProduct): string {
+  if (product.lowest_price) {
+    return product.lowest_price.formatted;
+  }
+  const firstPrice = product.variations?.find((v) => v.price)?.price?.formatted;
+  return firstPrice ?? 'Price unavailable';
+}
+
+function recommendationAvailability(product: CatalogProduct, variation: CatalogVariation | null): { label: string; tone: 'success' | 'danger' | 'warning' | 'neutral' } {
+  if (!variation) {
+    return { label: 'Unavailable', tone: 'danger' };
+  }
+  if (variation.in_stock === true) {
+    return { label: 'In stock', tone: 'success' };
+  }
+  if (product.is_pre_order_eligible) {
+    return { label: 'Pre-order available', tone: 'warning' };
+  }
+  if (variation.in_stock === false) {
+    return { label: 'Unavailable', tone: 'danger' };
+  }
+  return { label: 'Availability unavailable', tone: 'neutral' };
+}
+
+function CartRecommendationCard({ product }: { product: CatalogProduct }) {
+  const { props } = usePage<{ auth?: { user?: { id: number } | null } }>();
+  const variations = product.variations ?? [];
+  const [selectedId, setSelectedId] = useState<number | null>(variations[0]?.id ?? null);
+  const [quantity, setQuantity] = useState<string>(variations[0]?.min_quantity ?? '1');
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const selected = useMemo(() => variations.find((v) => v.id === selectedId) ?? variations[0] ?? null, [selectedId, variations]);
+  const isLoggedIn = Boolean(props.auth?.user);
+  const availability = recommendationAvailability(product, selected);
+
+  const selectVariation = (variation: CatalogVariation) => {
+    setSelectedId(variation.id);
+    setQuantity(variation.min_quantity);
+  };
+
+  const handleAdd = () => {
+    if (!selected || adding) return;
+    if (!isLoggedIn) {
+      setError('Sign in to add items to your cart.');
+      return;
+    }
+    if (!selected.in_stock) {
+      setError('This item is currently unavailable.');
+      return;
+    }
+    setAdding(true);
+    setError(null);
+    router.post('/cart/items', { product_variation_id: selected.id, quantity }, {
+      preserveScroll: true,
+      onFinish: () => setAdding(false),
+      onError: (validationErrors) => {
+        const first = Object.values(validationErrors)[0];
+        setError(typeof first === 'string' ? first : 'Could not add this item.');
+      },
+    });
+  };
+
+  return (
+    <Card interactive className="flex flex-col overflow-hidden p-0">
+      <Link href={`/products/${product.slug}`} className="flex h-32 items-center justify-center overflow-hidden bg-[var(--color-surface-soft)]">
+        {product.image_url ? (
+          <img src={product.image_url} alt={product.name} className="h-full w-full object-cover" />
+        ) : (
+          <span className="text-3xl text-[var(--color-text-muted)]" aria-hidden="true">▤</span>
+        )}
+      </Link>
+      <div className="flex flex-1 flex-col gap-2 p-3">
+        <Link href={`/products/${product.slug}`} className="font-semibold text-[var(--color-text-primary)] hover:text-[var(--color-brand-700)]">{product.name}</Link>
+        <p className="text-sm font-bold text-[var(--color-text-price)]">{recommendationPrice(product)}</p>
+        <Badge tone={availability.tone}>{availability.label}</Badge>
+
+        {variations.length > 1 ? (
+          <div className="flex flex-wrap gap-1">
+            {variations.map((variation) => (
+              <button
+                key={variation.id}
+                type="button"
+                onClick={() => selectVariation(variation)}
+                className={`rounded-full px-2.5 py-1 text-xs font-medium ${selected?.id === variation.id ? 'bg-[var(--color-brand-600)] text-white' : 'border border-[var(--color-border)] bg-white text-[var(--color-text-secondary)] hover:border-[var(--color-border-brand)]'}`}
+              >
+                {variation.name}
+              </button>
+            ))}
+          </div>
+        ) : selected && variations.length === 1 ? (
+          <p className="text-xs text-[var(--color-text-secondary)]">{selected.name}</p>
+        ) : (
+          <p className="text-xs text-[var(--color-text-danger)]">No active variation to select.</p>
+        )}
+
+        {selected && (
+          <div className="mt-auto space-y-2">
+            <label className="text-xs font-medium text-[var(--color-text-primary)]" htmlFor={`cart-rec-qty-${product.id}`}>Quantity ({selected.sale_unit})</label>
+            <input
+              id={`cart-rec-qty-${product.id}`}
+              type="number"
+              min={selected.min_quantity}
+              max={selected.max_quantity ?? undefined}
+              step={selected.step_quantity}
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+              className="h-9 w-full rounded-[10px] border border-[var(--color-border)] bg-white px-3 text-sm text-[var(--color-text-primary)]"
+            />
+            <Button type="button" fullWidth size="sm" disabled={!selected.in_stock} loading={adding} onClick={handleAdd}>
+              {adding ? 'Adding...' : isLoggedIn ? (selected.in_stock ? 'Add to cart' : 'Unavailable') : 'Sign in to add'}
+            </Button>
+            {error && <p className="text-xs font-medium text-[var(--color-danger)]">{error}</p>}
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}
+
 export default function Cart() {
   const { props } = usePage<PageProps>();
   const cart = props.cart;
+  const recommendations = props.recommendations ?? [];
   const items = cart?.items ?? [];
   const packages = cart?.packages ?? [];
   const status = props.flash?.status;
@@ -106,7 +229,7 @@ export default function Cart() {
           </div>
         ) : items.length === 0 && packages.length === 0 ? (
           <div className="mt-8"><EmptyState icon="🛒" title="Your cart is empty" description="Add some fresh proteins from the shop." action={<Link href="/shop"><Button>Browse shop</Button></Link>} /></div>
-        ) : (
+        ) : (<>
           <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_360px]">
             <div className="space-y-4">
               {cart.has_issues && (
@@ -221,6 +344,19 @@ export default function Cart() {
               </div>
             </Card>
           </div>
+
+          {recommendations.length > 0 && (
+            <section className="mt-8" aria-labelledby="cart-recommendations-heading">
+              <h2 id="cart-recommendations-heading" className="font-[family-name:var(--font-heading)] text-xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-2xl">Complete Your Meal</h2>
+              <p className="mt-1 text-sm text-[var(--color-text-secondary)]">Add a little more to your meal. These pair well with your cart. Nothing is added automatically.</p>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {recommendations.map((recommendation) => (
+                  <CartRecommendationCard key={recommendation.id} product={recommendation} />
+                ))}
+              </div>
+            </section>
+          )}
+          </>
         )}
       </section>
     </PublicLayout>

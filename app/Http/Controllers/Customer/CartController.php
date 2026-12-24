@@ -6,26 +6,40 @@ use App\Domains\Cart\Actions\AddCartItem;
 use App\Domains\Cart\Actions\RemoveCartItem;
 use App\Domains\Cart\Actions\UpdateCartItem;
 use App\Domains\Cart\Models\CartItem;
+use App\Domains\Cart\Queries\GetCartRecommendations;
 use App\Domains\Cart\Queries\GetCartSummary;
 use App\Http\Requests\Cart\StoreCartItemRequest;
 use App\Http\Requests\Cart\UpdateCartItemRequest;
+use App\Http\Resources\Catalog\ProductResource;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
+use Throwable;
 
 class CartController
 {
-    public function show(Request $request, GetCartSummary $getCartSummary): InertiaResponse
+    public function show(Request $request, GetCartSummary $getCartSummary, GetCartRecommendations $getCartRecommendations): InertiaResponse
     {
         $customer = $request->user();
+
+        $recommendations = [];
+        if ($customer && $customer->isCustomer() && $customer->is_active) {
+            try {
+                $recommendations = ProductResource::collection($getCartRecommendations->handle($customer))->resolve();
+            } catch (Throwable) {
+                // Recommendations are non-critical; keep cart and checkout usable.
+                $recommendations = [];
+            }
+        }
 
         return Inertia::render('customer/Cart', [
             'cart' => $customer && $customer->isCustomer() && $customer->is_active
                 ? $getCartSummary->handle($customer)
                 : null,
             'canManageCart' => (bool) ($customer && $customer->isCustomer() && $customer->is_active),
+            'recommendations' => $recommendations,
         ]);
     }
 

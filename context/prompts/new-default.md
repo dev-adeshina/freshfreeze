@@ -1,6 +1,6 @@
 Read and follow `@AGENTS.md` as the project's permanent development instructions.
 
-Read `@context/specs/units/044-web-product-detail-recommendations.md` as the authoritative specification for this task.
+Read `@context/specs/units/045-web-shopping-cart-recommendations.md` as the authoritative specification for this task.
 
 Before implementation:
 

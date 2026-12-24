@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 045 — (next unit pending).
+- Unit 046 — (next unit pending).
 
 ## In Progress
 
@@ -46,6 +46,11 @@ Update this file after every meaningful implementation change.
   - Client-side fetch via Unit 043 `GET /api/v1/products/{product}/recommendations` (non-critical; failure shows an info alert without blocking product detail or purchase); loading skeletons, empty and error states handled.
   - Add-to-cart reuses the existing `router.post('/cart/items')` flow with variation/quantity, per-card add/failure feedback and sign-in prompt for guests.
   - `npm run types:check` clean; `npm run build` succeeds; full PHP suite 242 tests / 2,483 assertions green. (No frontend test harness exists; `vp check` formatting is pre-existing project-wide 2-vs-4-space inconsistency, untouched.)
+
+- Unit 045 — Web Shopping Cart Recommendations (COMPLETE, 2026-12-24).
+  - Added a "Complete Your Meal" recommendation section to the customer cart page, up to 4 cards derived from the current cart, reusing the Unit 043 aggregation via `GetCartRecommendations` + `ProductResource`.
+  - Recommendations passed as an Inertia prop from `Customer\CartController::show` (session-based auth, the web convention), so they refresh automatically on any cart add/update/remove via Inertia reload; failures are caught and return an empty list, never blocking cart, checkout eligibility or checkout navigation.
+  - Per-card `CartRecommendationCard`: image/name/price/availability, variation selection when multiple active variations, quantity, and add via existing `router.post('/cart/items')` with per-card add/failure feedback and sign-in prompt for guests. Cart totals, checkout button and validation logic untouched.
 
 ## Completed
 - Unit 039 — Production Deployment (COMPLETE, 2026-12-24).
