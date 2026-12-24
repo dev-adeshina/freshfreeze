@@ -8,14 +8,21 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 030 — Loyalty Programme.
+- Unit 031 — Referral Programme.
 
 ## In Progress
 
 - None.
 
+
 ## Completed
 
+- Unit 031 — Referral Programme (COMPLETE, 2026-12-24).
+  - Added referral tables (codes, attributions, rewards), domain models and actions (generate code, attribute referral with self-referral rejection, process qualifying purchase >= ₦20,000, redeem reward idempotently).
+  - Hooked reward processing into delivery completion.
+  - Evidence: full suite passed (235 tests / 2,458 assertions); pint passed; migrations applied.
+
+## Completed
 - Unit 030 — Loyalty Programme (COMPLETE, 2026-12-24).
   - Added `loyalty_qualifying_orders` and `loyalty_rewards` tables; Loyalty domain models, `RecordQualifyingOrder` (idempotent by order, excludes pre-orders, issues 1kg chicken reward every 10 qualifying delivered orders), `RedeemLoyaltyReward` (audited, duplicate-safe), and `GetLoyaltyProgress` query.
   - Hooked qualifying-order recording into delivery completion (`UpdateDeliveryProgress` when order becomes Delivered).

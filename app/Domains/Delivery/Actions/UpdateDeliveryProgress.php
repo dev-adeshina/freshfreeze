@@ -10,6 +10,7 @@ use App\Domains\Loyalty\Actions\RecordQualifyingOrder;
 use App\Domains\Order\Actions\TransitionOrderStatus;
 use App\Domains\Order\Enums\OrderStatus;
 use App\Domains\Order\Models\Order;
+use App\Domains\Referral\Actions\ProcessQualifyingPurchase;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -100,6 +101,7 @@ class UpdateDeliveryProgress
 
                 if ($nextStatus === DeliveryStatus::Delivered) {
                     app(RecordQualifyingOrder::class)->handle($order->refresh());
+                    app(ProcessQualifyingPurchase::class)->handle($order->refresh());
                 }
             }
 
