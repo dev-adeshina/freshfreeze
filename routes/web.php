@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminNotificationController;
 use App\Http\Controllers\Admin\Catalog\ProductCategoryController as AdminProductCategoryController;
 use App\Http\Controllers\Admin\Catalog\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\DashboardController;
