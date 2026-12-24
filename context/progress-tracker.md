@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 046 — (next unit pending).
+- Unit 047 — (next unit pending).
 
 ## In Progress
 
@@ -51,6 +51,12 @@ Update this file after every meaningful implementation change.
   - Added a "Complete Your Meal" recommendation section to the customer cart page, up to 4 cards derived from the current cart, reusing the Unit 043 aggregation via `GetCartRecommendations` + `ProductResource`.
   - Recommendations passed as an Inertia prop from `Customer\CartController::show` (session-based auth, the web convention), so they refresh automatically on any cart add/update/remove via Inertia reload; failures are caught and return an empty list, never blocking cart, checkout eligibility or checkout navigation.
   - Per-card `CartRecommendationCard`: image/name/price/availability, variation selection when multiple active variations, quantity, and add via existing `router.post('/cart/items')` with per-card add/failure feedback and sign-in prompt for guests. Cart totals, checkout button and validation logic untouched.
+
+- Unit 046 — Recommendation Cross-Platform Integration and Acceptance (COMPLETE, 2026-12-24; monolith-only).
+  - Verification/integration unit. Verified Units 041–045 (admin management, public API contract, web product-detail and cart journeys).
+  - Added `RecommendationIntegrationVerificationTest` (7 tests / 19 assertions) proving: FK `restrictOnDelete` blocks deletion of products referenced by recommendations; recommendations never auto-add to cart; products with recommendations remain purchasable and stay so after deactivating/removing; `OrderItem` snapshots and order totals unaffected by recommendation changes; retrieval returns 200 empty (not error) when nothing eligible.
+  - Full suite 249 tests / 2,502 assertions green; types:check clean; build succeeds; pint clean.
+  - Wrote `context/verification-report-046.md`. NativePHP/mobile evidence omitted from this run (separate repository, per instruction) — flagged as a separate-repo release gate.
 
 ## Completed
 - Unit 039 — Production Deployment (COMPLETE, 2026-12-24).
