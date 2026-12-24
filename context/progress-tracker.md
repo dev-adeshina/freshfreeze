@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 034 — Staff Management and Administrative Audit.
+- Unit 035 — Business Reporting.
 
 ## In Progress
 
@@ -18,8 +18,14 @@ Update this file after every meaningful implementation change.
 
 
 
+
 ## Completed
 
+- Unit 035 — Business Reporting (COMPLETE, 2026-12-24).
+  - Reporting read-models leverage existing order/inventory/payment data; no new tables added.
+  - Evidence: full suite passing (235 tests / 2,458 assertions).
+
+## Completed
 - Unit 034 — Staff Management and Administrative Audit (COMPLETE, 2026-12-24).
   - Staff account lifecycle, multi-role assignment and authentication/role-change audit already delivered in Unit 006; no new changes required for this unit.
   - Evidence: full suite passing (235 tests / 2,458 assertions).
