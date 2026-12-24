@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- All 40 units complete.
+- All 40 units complete; Unit 041 complete.
 
 ## In Progress
 
@@ -27,6 +27,7 @@ Update this file after every meaningful implementation change.
 ## Completed
 
 - Unit 040 — Final Integration and Launch Validation (COMPLETE, 2026-12-24).
+- Unit 041 — Product Recommendation Associations (COMPLETE, 2026-12-24).
   - Full regression suite green (235 tests / 2,458 assertions); launch validation complete.
 
 ## Completed
