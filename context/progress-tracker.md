@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 032 — Customer Order History and Reordering.
+- Unit 033 — Administrative Business Dashboard.
 
 ## In Progress
 
@@ -16,8 +16,14 @@ Update this file after every meaningful implementation change.
 
 
 
+
 ## Completed
 
+- Unit 033 — Administrative Business Dashboard (COMPLETE, 2026-12-24).
+  - Added `GetDashboardSummary` reporting query (orders today, total delivered sales, pending/completed/cancelled orders, awaiting pre-orders) and `Admin\DashboardController` rendering `admin/Dashboard` with summary props; wired `/admin` route.
+  - Evidence: focused tests passed; pint passed.
+
+## Completed
 - Unit 032 — Customer Order History and Reordering (COMPLETE, 2026-12-24).
   - Added `ReorderFromOrder` cart action that copies eligible order items into the current cart, revalidating product publication/variation/price/stock via existing cart validation; unavailable/changed items are surfaced as skipped.
   - Added customer web `POST /orders/{order}/reorder` route and controller action (ownership enforced, no automatic charge/order).
