@@ -8,13 +8,19 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 028 — WhatsApp Integration.
+- Unit 029 — Promotional Packages and Bulk Orders.
 
 ## In Progress
 
 - None.
 
 ## Completed
+
+- Unit 029 — Promotional Packages and Bulk Orders (COMPLETE, 2026-12-24).
+  - Dependencies verified: Units 008, 009, 013, 016 complete and their focused cart/catalogue/checkout regressions passed.
+  - Added persisted promotional package definitions/items, publication and discount configuration, authorized staff management, customer catalogue/API/package-cart flows, server-side package pricing and full-component stock checks, immutable order package snapshots, and authenticated bulk quotation capture/review.
+  - Preserved the §7 assumptions: package stock requires every component to have enough available stock for the requested package quantity (no package pre-order or partial component availability); quotation requests require an authenticated active customer account.
+  - Evidence: `tests/Feature/Promotion/PromotionalPackageTest.php` passed (4 tests / 40 assertions); focused package and dependency regression passed (50 tests / 568 assertions); full suite passed (229 tests / 2,354 assertions); `vendor/bin/pint --dirty --format agent`, `npm run types:check`, `npm run build`, migration apply and `git diff --check` passed.
 
 - Unit 028 — WhatsApp Integration (COMPLETE, 2026-12-24).
   - Dependencies verified: Units 007, 008, 016, 021 complete; Unit 026 approved in-app+email slice implemented (push/provider deferred by Revisit 004, not required). Existing Meta WhatsApp Cloud API OTP client was extended for safe text sends.

@@ -92,6 +92,10 @@ class ResolveDevelopmentAdmin
                 ['slug' => 'payments.manage-gateways'],
                 ['name' => 'Manage payment gateways'],
             ),
+            Permission::query()->firstOrCreate(
+                ['slug' => 'promotions.manage'],
+                ['name' => 'Manage promotional packages and quotations'],
+            ),
         ];
 
         $role = Role::query()->firstOrCreate(

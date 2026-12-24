@@ -11,11 +11,12 @@ const testimonials = [
 function formatNairaFallback(kobo: number): string {
   return `₦${(kobo / 100).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
-import type { CatalogCategory, CatalogProduct } from '../../types';
+import type { CatalogCategory, CatalogProduct, PromotionalPackage } from '../../types';
 
 interface HomeProps {
   featuredProducts?: CatalogProduct[];
   categories?: CatalogCategory[];
+  packages?: PromotionalPackage[];
   catalogError?: string | null;
 }
 
@@ -37,7 +38,7 @@ function availabilityFor(product: CatalogProduct): { label: string; tone: 'succe
   return { label: 'Availability unavailable', tone: 'neutral' };
 }
 
-export default function Home({ featuredProducts = [], categories = [], catalogError = null }: HomeProps) {
+export default function Home({ featuredProducts = [], categories = [], packages = [], catalogError = null }: HomeProps) {
   const featured = featuredProducts[0];
   const featuredPrice = featured?.lowest_price?.formatted ?? formatNairaFallback(650000);
 
@@ -151,6 +152,28 @@ export default function Home({ featuredProducts = [], categories = [], catalogEr
           )}
         </div>
       </section>
+
+      {packages.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+          <div className="flex items-end justify-between gap-4">
+            <SectionTitle eyebrow="Bulk & party packages" title="Save on configured bundles" text="Server-priced bundles with full-stock guarantees." />
+            <Link href={`${catalogActions.index.url()}#packages`} className="hidden text-sm font-semibold text-[var(--color-brand-600)] sm:inline-flex">View packages →</Link>
+          </div>
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {packages.map((pkg) => (
+              <div key={pkg.id} className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-white p-5 shadow-[var(--shadow-sm)]">
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="font-semibold text-[var(--color-text-primary)]">{pkg.name}</h3>
+                  <Badge tone={pkg.is_available ? 'success' : 'warning'}>{pkg.is_available ? 'Available' : 'Unavailable'}</Badge>
+                </div>
+                <p className="mt-2 text-2xl font-bold text-[var(--color-text-price)]">{pkg.unit_price_formatted ?? 'Price unavailable'}</p>
+                {pkg.discount_per_unit_kobo > 0 && <p className="mt-1 text-xs font-medium text-[var(--color-brand-600)]">Save {pkg.discount_per_unit_formatted} per package</p>}
+                <p className="mt-3 line-clamp-2 text-xs text-[var(--color-text-secondary)]">{pkg.contents.map((c) => `${c.quantity_per_package} ${c.sale_unit} ${c.product_name}`).join(' · ')}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <SectionTitle eyebrow="How it works" title="From freezer to your doorstep" text="A simple, trustworthy flow built for busy homes and food businesses in Ibadan." center />

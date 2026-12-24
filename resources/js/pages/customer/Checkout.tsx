@@ -35,9 +35,23 @@ interface CartSummary {
     product: { id: number; name: string } | null;
     variation: { id: number; name: string; sale_unit: string } | null;
   }>;
+  packages: Array<{
+    id: number | null;
+    name: string;
+    package_quantity: number;
+    line_total_kobo: number;
+    line_total_formatted: string;
+    discount_kobo: number;
+    discount_formatted: string;
+    contents: Array<{ product_name: string; variation_name: string; quantity: string; sale_unit: string }>;
+  }>;
   item_count: number;
   subtotal_kobo: number;
   subtotal_formatted: string;
+  discount_kobo: number;
+  discount_formatted: string;
+  total_kobo: number;
+  total_formatted: string;
   can_checkout: boolean;
   has_issues: boolean;
 }
@@ -128,10 +142,12 @@ export default function Checkout() {
   }
 
   const items = serverCart?.items ?? [];
+  const packages = serverCart?.packages ?? [];
   const subtotalKobo = serverCart
     ? serverCart.subtotal_kobo
     : Math.round(localCart.reduce((sum, line) => sum + line.pricePerKg * line.kg, 0) * 100);
-  const totalKobo = subtotalKobo + deliveryFeeKobo;
+  const discountKobo = serverCart?.discount_kobo ?? 0;
+  const totalKobo = subtotalKobo - discountKobo + deliveryFeeKobo;
   const itemCount = serverCart?.item_count ?? localCart.length;
   const zoneMismatch = selectedAddress !== null && zoneName !== selectedAddress.delivery_zone;
   const canPlace = Boolean(
@@ -166,6 +182,7 @@ export default function Checkout() {
       idempotency_key: idempotencyKey.current,
       expected_totals_kobo: {
         subtotal_kobo: subtotalKobo,
+        discount_kobo: discountKobo,
         delivery_fee_kobo: deliveryFeeKobo,
         total_kobo: totalKobo,
       },
@@ -262,6 +279,17 @@ export default function Checkout() {
                     <span className="font-medium">{item.line_total_formatted ?? formatNaira((item.line_total_kobo ?? 0) / 100)}</span>
                   </li>
                 ))}
+                {packages.map((pkg) => (
+                  <li key={pkg.id ?? pkg.name} className="flex justify-between gap-4">
+                    <span className="text-[var(--color-text-secondary)]">
+                      {pkg.name} × {pkg.package_quantity}
+                      <span className="block text-xs text-[var(--color-text-muted)]">
+                        {pkg.contents.map((c) => `${c.quantity} ${c.sale_unit} ${c.product_name}`).join(' · ')}
+                      </span>
+                    </span>
+                    <span className="font-medium">{pkg.line_total_formatted}</span>
+                  </li>
+                ))}
               </ul>
             ) : (
               <ul className="mt-4 space-y-3 text-sm">
@@ -275,6 +303,7 @@ export default function Checkout() {
             )}
             <dl className="mt-4 space-y-2 border-t border-[var(--color-border)] pt-4 text-sm">
               <div className="flex justify-between"><dt className="text-[var(--color-text-secondary)]">Subtotal</dt><dd>{serverCart?.subtotal_formatted ?? formatNaira(subtotalKobo / 100)}</dd></div>
+              {discountKobo > 0 && <div className="flex justify-between"><dt className="text-[var(--color-text-secondary)]">Package discount</dt><dd className="font-medium text-[var(--color-brand-600)]">−{serverCart?.discount_formatted ?? formatNaira(discountKobo / 100)}</dd></div>}
               <div className="flex justify-between"><dt className="text-[var(--color-text-secondary)]">Delivery ({zoneName || 'unselected'})</dt><dd>{formatNaira(deliveryFeeKobo / 100)}</dd></div>
               <div className="flex justify-between pt-2 text-base font-semibold text-[var(--color-text-primary)]"><dt>Total</dt><dd className="text-[var(--color-text-price)]">{formatNaira(totalKobo / 100)}</dd></div>
             </dl>

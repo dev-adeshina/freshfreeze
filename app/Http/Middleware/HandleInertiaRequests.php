@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Domains\Cart\Models\Cart;
+use App\Domains\Promotion\Models\CartPackageItem;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -40,10 +41,10 @@ class HandleInertiaRequests extends Middleware
         $cartCount = 0;
 
         if ($user && $user->isCustomer() && $user->is_active) {
-            $cartCount = (int) (Cart::query()
-                ->where('user_id', $user->id)
-                ->withCount('items')
-                ->value('items_count') ?? 0);
+            $cart = Cart::query()->where('user_id', $user->id)->withCount('items')->first();
+            $cartCount = $cart === null
+                ? 0
+                : (int) $cart->items_count + CartPackageItem::query()->where('cart_id', $cart->id)->count();
         }
 
         return [

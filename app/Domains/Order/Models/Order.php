@@ -7,6 +7,7 @@ use App\Domains\Delivery\Models\DeliveryAssignment;
 use App\Domains\Order\Enums\OrderChannel;
 use App\Domains\Order\Enums\OrderStatus;
 use App\Domains\Payment\Models\PaymentTransaction;
+use App\Domains\Promotion\Models\OrderPackage;
 use App\Models\User;
 use Database\Factories\OrderFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -117,6 +118,14 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class, 'order_id');
+    }
+
+    /**
+     * @return HasMany<OrderPackage, $this>
+     */
+    public function packages(): HasMany
+    {
+        return $this->hasMany(OrderPackage::class, 'order_id')->orderBy('id');
     }
 
     /**

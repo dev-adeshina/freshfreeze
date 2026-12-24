@@ -1,13 +1,16 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { FormEvent, useMemo, useState } from 'react';
 import * as catalogActions from '@/actions/App/Http/Controllers/Customer/CatalogController';
+import { store as addPackageToCart } from '@/actions/App/Http/Controllers/Customer/CartPackageItemController';
+import { index as quotationsIndex } from '@/actions/App/Http/Controllers/Customer/QuotationRequestController';
 import PublicLayout from '../../layouts/PublicLayout';
 import { Alert, Badge, Button, EmptyState, Select, TextInput } from '../../components/ui-system';
-import type { CatalogCategory, CatalogProduct, CatalogVariation } from '../../types';
+import type { CatalogCategory, CatalogProduct, CatalogVariation, PromotionalPackage } from '../../types';
 
 interface CatalogueProps {
   products: CatalogProduct[];
   categories: CatalogCategory[];
+  packages?: PromotionalPackage[];
   filters: { q: string | null; category: string | null };
   catalogError?: string | null;
 }
@@ -49,10 +52,11 @@ function productAvailability(product: CatalogProduct): {
   return { label: 'Availability unavailable', tone: 'neutral', detail: 'Availability is not available right now.' };
 }
 
-export default function Catalogue({ products = [], categories = [], filters, catalogError = null }: CatalogueProps) {
+export default function Catalogue({ products = [], categories = [], packages = [], filters, catalogError = null }: CatalogueProps) {
   const [search, setSearch] = useState(filters?.q ?? '');
   const [category, setCategory] = useState(filters?.category ?? '');
   const [loading, setLoading] = useState(false);
+  const [addingPackageId, setAddingPackageId] = useState<number | null>(null);
 
   const hasFilters = Boolean((filters?.q ?? '') !== '' || (filters?.category ?? '') !== '');
   const activeCategory = filters?.category ?? '';
@@ -75,6 +79,14 @@ export default function Catalogue({ products = [], categories = [], filters, cat
         onFinish: () => setLoading(false),
       },
     );
+  };
+
+  const addPackage = (packageId: number) => {
+    setAddingPackageId(packageId);
+    router.post(addPackageToCart.url(), { package_id: packageId, package_quantity: 1 }, {
+      preserveScroll: true,
+      onFinish: () => setAddingPackageId(null),
+    });
   };
 
   return (
@@ -183,6 +195,62 @@ export default function Catalogue({ products = [], categories = [], filters, cat
             })}
           </div>
         )}
+
+        <div id="packages" className="mt-14 border-t border-[var(--color-border)] pt-10">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs font-semibold tracking-[0.18em] text-[var(--color-text-brand)] uppercase">Bulk &amp; party packages</p>
+              <h2 className="mt-2 font-[family-name:var(--font-heading)] text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">Configured value bundles</h2>
+              <p className="mt-1 text-sm text-[var(--color-text-secondary)]">Package discounts are calculated on the server from current prices. Full stock is required for every item.</p>
+            </div>
+            <Link href={quotationsIndex.url()} className="text-sm font-semibold text-[var(--color-brand-600)] hover:underline">Need a custom bulk quote? →</Link>
+          </div>
+
+          {packages.length === 0 ? (
+            <div className="mt-6"><EmptyState icon="📦" title="No packages published yet" description="Published promotional bundles will appear here." /></div>
+          ) : (
+            <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {packages.map((pkg) => (
+                <div key={pkg.id} className="flex flex-col rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-white p-5 shadow-[var(--shadow-sm)]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">{pkg.name}</h3>
+                    <Badge tone={pkg.is_available ? 'success' : 'warning'}>{pkg.is_available ? 'Available' : 'Unavailable'}</Badge>
+                  </div>
+                  {pkg.description && <p className="mt-2 text-sm text-[var(--color-text-secondary)]">{pkg.description}</p>}
+                  <ul className="mt-4 space-y-1.5 text-sm text-[var(--color-text-secondary)]">
+                    {pkg.contents.map((content) => (
+                      <li key={content.product_variation_id} className="flex justify-between gap-3">
+                        <span>{content.product_name} · {content.variation_name}</span>
+                        <span className="font-medium text-[var(--color-text-primary)]">{content.quantity_per_package} {content.sale_unit}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-4 flex items-baseline gap-2 border-t border-[var(--color-border-light)] pt-4">
+                    <span className="text-xl font-bold text-[var(--color-text-price)]">{pkg.unit_price_formatted ?? 'Price unavailable'}</span>
+                    {pkg.discount_per_unit_kobo > 0 && (
+                      <>
+                        <span className="text-sm text-[var(--color-text-muted)] line-through">{pkg.regular_unit_price_formatted}</span>
+                        <Badge tone="success">Save {pkg.discount_per_unit_formatted}</Badge>
+                      </>
+                    )}
+                  </div>
+                  {pkg.issues.length > 0 && (
+                    <div className="mt-3 space-y-1">{pkg.issues.map((issue) => <p key={issue} className="text-xs font-medium text-[var(--color-danger)]">{issue}</p>)}</div>
+                  )}
+                  <Button
+                    className="mt-4"
+                    fullWidth
+                    loading={addingPackageId === pkg.id}
+                    disabled={!pkg.is_available}
+                    onClick={() => addPackage(pkg.id)}
+                  >
+                    Add package to cart
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </section>
     </PublicLayout>
   );

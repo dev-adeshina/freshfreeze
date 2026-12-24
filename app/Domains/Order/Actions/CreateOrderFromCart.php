@@ -16,6 +16,9 @@ use App\Domains\Order\Models\Order;
 use App\Domains\Order\Models\OrderItem;
 use App\Domains\Order\Queries\SummarizeOrder;
 use App\Domains\Pricing\Support\KoboMoney;
+use App\Domains\Promotion\Models\CartPackageItem;
+use App\Domains\Promotion\Models\OrderPackage;
+use App\Domains\Promotion\Queries\QuoteCartPackages;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +39,7 @@ class CreateOrderFromCart
         private readonly GetCartSummary $getCartSummary,
         private readonly ValidateCartLine $validateCartLine,
         private readonly SummarizeOrder $summarizeOrder,
+        private readonly QuoteCartPackages $quoteCartPackages,
     ) {}
 
     /**
@@ -122,18 +126,20 @@ class CreateOrderFromCart
                     ]);
                 }
 
-                $this->assertExpectedTotals($attributes, $cartSummary['subtotal_kobo'], $zone['fee_kobo']);
-
-                $variationIds = collect($cartSummary['items'])
+                $preliminaryPackages = $this->quoteCartPackages->handle($lockedCart);
+                $regularVariationIds = collect($cartSummary['items'])
                     ->pluck('product_variation_id')
                     ->map(fn ($id): int => (int) $id)
-                    ->sort()
-                    ->values()
                     ->all();
+                $variationIds = array_values(array_unique(array_merge(
+                    $regularVariationIds,
+                    array_map('intval', array_keys($preliminaryPackages['required_by_variation'])),
+                )));
+                sort($variationIds);
 
                 $lockedVariations = ProductVariation::query()
                     ->whereIn('id', $variationIds)
-                    ->with('product.category')
+                    ->with('product.category', 'price')
                     ->orderBy('id')
                     ->lockForUpdate()
                     ->get()
@@ -143,8 +149,9 @@ class CreateOrderFromCart
                 $validatedLines = [];
                 $subtotalKobo = 0;
                 $anyPreOrder = false;
+                $preOrderCartItemIds = [];
 
-                foreach ($variationIds as $variationId) {
+                foreach ($regularVariationIds as $variationId) {
                     $variation = $lockedVariations->get($variationId);
                     $cartItem = $cartItemsById->get($variationId);
 
@@ -167,14 +174,49 @@ class CreateOrderFromCart
 
                     $subtotalKobo += $validated['line_total_kobo'];
                     $anyPreOrder = $anyPreOrder || $validated['is_pre_order'];
+
+                    if ($validated['is_pre_order']) {
+                        $preOrderCartItemIds[] = (int) $cartItem['id'];
+                    }
+
                     $validatedLines[] = $validated;
                 }
 
-                if ($validatedLines === []) {
+                $packageQuote = $this->quoteCartPackages->handle(
+                    $lockedCart,
+                    lockAvailability: true,
+                    skipRegularCartItemIds: $preOrderCartItemIds,
+                );
+
+                if ($validatedLines === [] && $packageQuote['lines'] === []) {
                     throw ValidationException::withMessages([
                         'cart' => 'Your cart is empty.',
                     ]);
                 }
+
+                if (! $packageQuote['can_checkout']) {
+                    throw ValidationException::withMessages([
+                        'cart' => $packageQuote['issues'][0] ?? 'Your cart, prices or stock have changed. Please review your cart before checkout.',
+                    ]);
+                }
+
+                $summaryPackagesById = collect($cartSummary['packages'])->keyBy('id');
+
+                foreach ($packageQuote['lines'] as $packageLine) {
+                    $shownPackage = $summaryPackagesById->get($packageLine['id']);
+
+                    if ($shownPackage === null
+                        || $shownPackage['unit_price_kobo'] !== $packageLine['quote']['unit_price_kobo']
+                        || $shownPackage['discount_kobo'] !== $packageLine['discount_kobo']
+                        || $shownPackage['package_quantity'] !== $packageLine['package_quantity']) {
+                        throw ValidationException::withMessages([
+                            'cart' => 'Current prices or availability changed. Please review your cart before checkout.',
+                        ]);
+                    }
+                }
+
+                $subtotalKobo += $packageQuote['regular_total_kobo'];
+                $discountKobo = min($packageQuote['discount_kobo'], $subtotalKobo);
 
                 if ($subtotalKobo !== $cartSummary['subtotal_kobo']) {
                     throw ValidationException::withMessages([
@@ -182,7 +224,8 @@ class CreateOrderFromCart
                     ]);
                 }
 
-                $discountKobo = 0;
+                $this->assertExpectedTotals($attributes, $subtotalKobo, $zone['fee_kobo'], $discountKobo);
+
                 $totalKobo = $subtotalKobo + $zone['fee_kobo'] - $discountKobo;
                 $identity = $this->resolveIdentity($customer, $attributes);
 
@@ -250,7 +293,59 @@ class CreateOrderFromCart
                     ]);
                 }
 
+                foreach ($packageQuote['lines'] as $packageLine) {
+                    $quote = $packageLine['quote'];
+                    $contentsSnapshot = [];
+
+                    foreach ($quote['contents'] as $content) {
+                        $orderItem = OrderItem::query()->create([
+                            'order_id' => $order->id,
+                            'product_id' => $content['product_id'],
+                            'product_variation_id' => $content['product_variation_id'],
+                            'pre_order_id' => null,
+                            'product_name' => $content['product_name'],
+                            'variation_name' => $content['variation_name'],
+                            'sale_unit' => $content['sale_unit'],
+                            'requested_quantity' => $content['quantity'],
+                            'unit_price_kobo' => $content['unit_price_kobo'],
+                            'discount_kobo' => 0,
+                            'line_total_kobo' => $content['line_total_kobo'],
+                            'is_pre_order' => false,
+                            'currency' => KoboMoney::CURRENCY,
+                        ]);
+
+                        $contentsSnapshot[] = [
+                            'order_item_id' => $orderItem->id,
+                            'product_id' => $content['product_id'],
+                            'product_variation_id' => $content['product_variation_id'],
+                            'product_name' => $content['product_name'],
+                            'variation_name' => $content['variation_name'],
+                            'sale_unit' => $content['sale_unit'],
+                            'quantity_per_package' => $content['quantity_per_package'],
+                            'quantity' => $content['quantity'],
+                            'unit_price_kobo' => $content['unit_price_kobo'],
+                            'line_total_kobo' => $content['line_total_kobo'],
+                        ];
+                    }
+
+                    OrderPackage::query()->create([
+                        'order_id' => $order->id,
+                        'promotional_package_id' => $packageLine['package_id'],
+                        'package_name' => $quote['name'],
+                        'package_slug' => $quote['slug'],
+                        'package_quantity' => $packageLine['package_quantity'],
+                        'regular_unit_price_kobo' => $quote['regular_unit_price_kobo'],
+                        'discount_per_unit_kobo' => $quote['discount_per_unit_kobo'],
+                        'unit_price_kobo' => $quote['unit_price_kobo'],
+                        'discount_kobo' => $packageLine['discount_kobo'],
+                        'line_total_kobo' => $packageLine['line_total_kobo'],
+                        'contents_snapshot' => $contentsSnapshot,
+                        'currency' => KoboMoney::CURRENCY,
+                    ]);
+                }
+
                 $lockedCart->items()->delete();
+                CartPackageItem::query()->where('cart_id', $lockedCart->id)->delete();
 
                 return $order;
             });
@@ -278,8 +373,12 @@ class CreateOrderFromCart
     /**
      * @param  array<string, mixed>  $attributes
      */
-    private function assertExpectedTotals(array $attributes, int $subtotalKobo, int $deliveryFeeKobo): void
-    {
+    private function assertExpectedTotals(
+        array $attributes,
+        int $subtotalKobo,
+        int $deliveryFeeKobo,
+        int $discountKobo = 0,
+    ): void {
         $expected = $attributes['expected_totals_kobo'] ?? null;
         if (! is_array($expected)) {
             return;
@@ -287,8 +386,9 @@ class CreateOrderFromCart
 
         $current = [
             'subtotal_kobo' => $subtotalKobo,
+            'discount_kobo' => $discountKobo,
             'delivery_fee_kobo' => $deliveryFeeKobo,
-            'total_kobo' => $subtotalKobo + $deliveryFeeKobo,
+            'total_kobo' => $subtotalKobo + $deliveryFeeKobo - $discountKobo,
         ];
 
         foreach ($current as $field => $value) {

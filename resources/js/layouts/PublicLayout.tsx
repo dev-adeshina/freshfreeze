@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 const navItems = [
   { label: 'Home', href: '/' },
   { label: 'Shop', href: '/shop' },
+  { label: 'Bulk quotes', href: '/quotations' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
 ];
@@ -89,6 +90,7 @@ export default function PublicLayout({ children, cartCount, notice }: PropsWithC
               <Link href="/about" className="block text-[var(--color-text-secondary)] hover:text-[var(--color-brand-700)]">About</Link>
               <Link href="/contact" className="block text-[var(--color-text-secondary)] hover:text-[var(--color-brand-700)]">Contact</Link>
               <Link href="/shop" className="block text-[var(--color-text-secondary)] hover:text-[var(--color-brand-700)]">Shop</Link>
+              <Link href="/quotations" className="block text-[var(--color-text-secondary)] hover:text-[var(--color-brand-700)]">Bulk quotation requests</Link>
             </div>
           </div>
           <div>

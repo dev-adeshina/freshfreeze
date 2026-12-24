@@ -2,6 +2,7 @@
 
 namespace App\Domains\Cart\Models;
 
+use App\Domains\Promotion\Models\CartPackageItem;
 use App\Models\User;
 use Database\Factories\CartFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -45,5 +46,13 @@ class Cart extends Model
     public function items(): HasMany
     {
         return $this->hasMany(CartItem::class);
+    }
+
+    /**
+     * @return HasMany<CartPackageItem, $this>
+     */
+    public function packageItems(): HasMany
+    {
+        return $this->hasMany(CartPackageItem::class, 'cart_id')->orderBy('id');
     }
 }

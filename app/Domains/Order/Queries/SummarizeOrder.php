@@ -15,7 +15,7 @@ class SummarizeOrder
      */
     public function handle(Order $order): array
     {
-        $order->loadMissing(['items.preOrder', 'paymentTransactions', 'statusHistory.actor']);
+        $order->loadMissing(['items.preOrder', 'packages', 'paymentTransactions', 'statusHistory.actor']);
         $items = $order->items->sortBy('id')->values();
 
         return [
@@ -68,6 +68,24 @@ class SummarizeOrder
                 'is_pre_order' => (bool) $item->is_pre_order,
                 'pre_order_status' => $item->preOrder?->status->value,
                 'currency' => $item->currency,
+            ])->all(),
+            'packages' => $order->packages->sortBy('id')->values()->map(fn ($package): array => [
+                'id' => $package->id,
+                'promotional_package_id' => $package->promotional_package_id,
+                'package_name' => $package->package_name,
+                'package_slug' => $package->package_slug,
+                'package_quantity' => $package->package_quantity,
+                'regular_unit_price_kobo' => $package->regular_unit_price_kobo,
+                'regular_unit_price_formatted' => KoboMoney::format($package->regular_unit_price_kobo),
+                'discount_per_unit_kobo' => $package->discount_per_unit_kobo,
+                'unit_price_kobo' => $package->unit_price_kobo,
+                'unit_price_formatted' => KoboMoney::format($package->unit_price_kobo),
+                'discount_kobo' => $package->discount_kobo,
+                'discount_formatted' => KoboMoney::format($package->discount_kobo),
+                'line_total_kobo' => $package->line_total_kobo,
+                'line_total_formatted' => KoboMoney::format($package->line_total_kobo),
+                'contents_snapshot' => $package->contents_snapshot,
+                'currency' => $package->currency,
             ])->all(),
             'payments' => $order->paymentTransactions
                 ->sortByDesc('id')

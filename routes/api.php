@@ -2,11 +2,13 @@
 
 use App\Http\Controllers\Api\V1\Auth\CustomerAuthController;
 use App\Http\Controllers\Api\V1\Cart\CartController;
+use App\Http\Controllers\Api\V1\Cart\CartPackageItemController;
 use App\Http\Controllers\Api\V1\Catalog\ProductCategoryController as CatalogCategoryController;
 use App\Http\Controllers\Api\V1\Catalog\ProductController as CatalogProductController;
 use App\Http\Controllers\Api\V1\Customer\CustomerAddressController;
 use App\Http\Controllers\Api\V1\Customer\CustomerNotificationController;
 use App\Http\Controllers\Api\V1\Customer\CustomerProfileController;
+use App\Http\Controllers\Api\V1\Customer\QuotationRequestController as ApiCustomerQuotationRequestController;
 use App\Http\Controllers\Api\V1\Delivery\DeliveryZoneController as ApiDeliveryZoneController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\Inventory\AvailabilityController;
@@ -14,6 +16,7 @@ use App\Http\Controllers\Api\V1\Order\OrderController as ApiOrderController;
 use App\Http\Controllers\Api\V1\Payment\FlutterwaveWebhookController;
 use App\Http\Controllers\Api\V1\Payment\PaymentController as ApiPaymentController;
 use App\Http\Controllers\Api\V1\Payment\PaystackWebhookController;
+use App\Http\Controllers\Api\V1\Promotion\PromotionalPackageController as ApiPromotionalPackageController;
 use App\Http\Controllers\Api\V1\WhatsApp\WhatsAppWebhookController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,6 +36,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
     Route::get('/inventory/availability', [AvailabilityController::class, 'index'])->name('inventory.availability');
 
+    Route::get('/packages', [ApiPromotionalPackageController::class, 'index'])->name('packages.index');
     Route::get('/delivery-zones', [ApiDeliveryZoneController::class, 'index'])->name('delivery-zones.index');
     Route::post('/delivery-fee', [ApiDeliveryZoneController::class, 'quote'])->name('delivery-fee.quote');
 
@@ -91,6 +95,18 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 ->whereNumber('cartItem')
                 ->name('cart.items.destroy');
             Route::post('/cart/validate', [CartController::class, 'validateCart'])->name('cart.validate');
+            Route::post('/cart/packages', [CartPackageItemController::class, 'store'])->name('cart.packages.store');
+            Route::put('/cart/packages/{cartPackageItem}', [CartPackageItemController::class, 'update'])
+                ->whereNumber('cartPackageItem')
+                ->name('cart.packages.update');
+            Route::delete('/cart/packages/{cartPackageItem}', [CartPackageItemController::class, 'destroy'])
+                ->whereNumber('cartPackageItem')
+                ->name('cart.packages.destroy');
+
+            Route::prefix('quotation-requests')->name('quotation-requests.')->group(function (): void {
+                Route::get('/', [ApiCustomerQuotationRequestController::class, 'index'])->name('index');
+                Route::post('/', [ApiCustomerQuotationRequestController::class, 'store'])->name('store');
+            });
 
             Route::prefix('orders')->name('orders.')->group(function (): void {
                 Route::get('/', [ApiOrderController::class, 'index'])->name('index');

@@ -15,6 +15,7 @@ export const adminNavigation: Array<{ section: string; items: AdminNavItem[] }> 
     section: 'Catalogue',
     items: [
       { label: 'Products', href: '/admin/products', hint: 'Cuts and packaging' },
+      { label: 'Packages', href: '/admin/packages', hint: 'Bundles and discounts' },
       { label: 'Inventory', href: '/admin/inventory', hint: 'Stock levels' },
     ],
   },
@@ -22,6 +23,7 @@ export const adminNavigation: Array<{ section: string; items: AdminNavItem[] }> 
     section: 'Operations',
     items: [
       { label: 'Orders', href: '/admin/orders' },
+      { label: 'Quotation requests', href: '/admin/quotations', hint: 'Bulk enquiries' },
       { label: 'Pre-orders', href: '/admin/pre-orders', hint: 'FIFO queue' },
       { label: 'Fulfilment', href: '/admin/fulfilment' },
       { label: 'Delivery', href: '/admin/delivery' },

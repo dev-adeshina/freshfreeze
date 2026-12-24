@@ -12,12 +12,15 @@ use App\Http\Controllers\Admin\Inventory\PreOrderController;
 use App\Http\Controllers\Admin\Order\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\Payment\PaymentTransactionController as AdminPaymentTransactionController;
 use App\Http\Controllers\Admin\Pricing\VariationPriceController as AdminVariationPriceController;
+use App\Http\Controllers\Admin\Promotion\PromotionalPackageController as AdminPromotionalPackageController;
+use App\Http\Controllers\Admin\Promotion\QuotationRequestController as AdminQuotationRequestController;
 use App\Http\Controllers\Admin\StaffRoleController;
 use App\Http\Controllers\Auth\CustomerAuthController;
 use App\Http\Controllers\Auth\StaffAuthController;
 use App\Http\Controllers\Auth\StaffNewPasswordController;
 use App\Http\Controllers\Auth\StaffPasswordResetLinkController;
 use App\Http\Controllers\Customer\CartController;
+use App\Http\Controllers\Customer\CartPackageItemController;
 use App\Http\Controllers\Customer\CatalogController as CustomerCatalogController;
 use App\Http\Controllers\Customer\CheckoutController;
 use App\Http\Controllers\Customer\CustomerAddressController as CustomerWebAddressController;
@@ -25,6 +28,7 @@ use App\Http\Controllers\Customer\CustomerProfileController as CustomerWebProfil
 use App\Http\Controllers\Customer\CustomerProfilePageController;
 use App\Http\Controllers\Customer\OrderController;
 use App\Http\Controllers\Customer\PaymentController as CustomerPaymentController;
+use App\Http\Controllers\Customer\QuotationRequestController as CustomerQuotationRequestController;
 use App\Http\Controllers\Payment\FlutterwaveCallbackController;
 use App\Http\Controllers\Payment\PaystackCallbackController;
 use Illuminate\Support\Facades\Route;
@@ -58,6 +62,15 @@ Route::middleware(['auth:web', 'account.type:customer'])->group(function (): voi
         ->whereNumber('cartItem')
         ->name('cart.items.destroy');
     Route::post('/cart/validate', [CartController::class, 'validateCart'])->name('cart.validate');
+    Route::post('/cart/packages', [CartPackageItemController::class, 'store'])->name('cart.packages.store');
+    Route::put('/cart/packages/{cartPackageItem}', [CartPackageItemController::class, 'update'])
+        ->whereNumber('cartPackageItem')
+        ->name('cart.packages.update');
+    Route::delete('/cart/packages/{cartPackageItem}', [CartPackageItemController::class, 'destroy'])
+        ->whereNumber('cartPackageItem')
+        ->name('cart.packages.destroy');
+    Route::get('/quotations', [CustomerQuotationRequestController::class, 'index'])->name('quotations.index');
+    Route::post('/quotations', [CustomerQuotationRequestController::class, 'store'])->name('quotations.store');
 });
 Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout');
 Route::post('/checkout', [OrderController::class, 'store'])
@@ -262,6 +275,19 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             ->middleware('permission:manage-staff')
             ->name('staff.roles.update');
         Route::inertia('/reports', 'admin/Reports')->name('reports');
+        Route::get('/packages', [AdminPromotionalPackageController::class, 'index'])->name('packages.index');
+        Route::post('/packages', [AdminPromotionalPackageController::class, 'store'])
+            ->middleware('permission:promotions.manage')
+            ->name('packages.store');
+        Route::put('/packages/{package}', [AdminPromotionalPackageController::class, 'update'])
+            ->whereNumber('package')
+            ->middleware('permission:promotions.manage')
+            ->name('packages.update');
+        Route::get('/quotations', [AdminQuotationRequestController::class, 'index'])->name('quotations.index');
+        Route::post('/quotations/{quotationRequest}/review', [AdminQuotationRequestController::class, 'review'])
+            ->whereNumber('quotationRequest')
+            ->middleware('permission:promotions.manage')
+            ->name('quotations.review');
     });
 });
 

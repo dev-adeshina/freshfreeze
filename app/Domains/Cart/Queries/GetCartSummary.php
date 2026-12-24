@@ -6,6 +6,7 @@ use App\Domains\Cart\Actions\ResolveCartForCustomer;
 use App\Domains\Inventory\Queries\ListInventoryAvailability;
 use App\Domains\Pricing\Queries\QuoteVariationPrice;
 use App\Domains\Pricing\Support\KoboMoney;
+use App\Domains\Promotion\Queries\QuoteCartPackages;
 use App\Models\User;
 
 class GetCartSummary
@@ -14,15 +15,21 @@ class GetCartSummary
         private readonly ResolveCartForCustomer $resolveCartForCustomer,
         private readonly QuoteVariationPrice $quoteVariationPrice,
         private readonly ListInventoryAvailability $listInventoryAvailability,
+        private readonly QuoteCartPackages $quoteCartPackages,
     ) {}
 
     /**
      * @return array{
      *   id:int,
      *   items:list<array<string,mixed>>,
+     *   packages:list<array<string,mixed>>,
      *   item_count:int,
      *   subtotal_kobo:int,
      *   subtotal_formatted:string,
+     *   discount_kobo:int,
+     *   discount_formatted:string,
+     *   total_kobo:int,
+     *   total_formatted:string,
      *   currency:string,
      *   has_issues:bool,
      *   can_checkout:bool
@@ -155,15 +162,50 @@ class GetCartSummary
             }
         }
 
+        $packageQuote = $this->quoteCartPackages->handle($cart);
+        $subtotalKobo += $packageQuote['regular_total_kobo'];
+        $discountKobo = min($packageQuote['discount_kobo'], $subtotalKobo);
+        $totalKobo = $subtotalKobo - $discountKobo;
+
+        $packages = array_map(fn (array $line): array => [
+            'id' => $line['id'],
+            'package_id' => $line['package_id'],
+            'name' => $line['quote']['name'],
+            'slug' => $line['quote']['slug'],
+            'description' => $line['quote']['description'],
+            'package_quantity' => $line['package_quantity'],
+            'regular_total_kobo' => $line['regular_total_kobo'],
+            'regular_total_formatted' => KoboMoney::format($line['regular_total_kobo']),
+            'discount_kobo' => $line['discount_kobo'],
+            'discount_formatted' => KoboMoney::format($line['discount_kobo']),
+            'line_total_kobo' => $line['line_total_kobo'],
+            'line_total_formatted' => KoboMoney::format($line['line_total_kobo']),
+            'unit_price_kobo' => $line['quote']['unit_price_kobo'],
+            'unit_price_formatted' => $line['quote']['unit_price_formatted'],
+            'currency' => KoboMoney::CURRENCY,
+            'contents' => $line['quote']['contents'],
+            'issues' => $line['issues'],
+            'is_available' => $line['is_available'],
+        ], $packageQuote['lines']);
+
+        if ($packageQuote['issues'] !== []) {
+            $hasIssues = true;
+        }
+
         return [
             'id' => $cart->id,
             'items' => $items,
-            'item_count' => count($items),
+            'packages' => $packages,
+            'item_count' => count($items) + count($packages),
             'subtotal_kobo' => $subtotalKobo,
             'subtotal_formatted' => KoboMoney::format($subtotalKobo),
+            'discount_kobo' => $discountKobo,
+            'discount_formatted' => KoboMoney::format($discountKobo),
+            'total_kobo' => $totalKobo,
+            'total_formatted' => KoboMoney::format($totalKobo),
             'currency' => KoboMoney::CURRENCY,
             'has_issues' => $hasIssues,
-            'can_checkout' => ! $hasIssues && count($items) > 0,
+            'can_checkout' => ! $hasIssues && (count($items) + count($packages)) > 0,
         ];
     }
 
