@@ -8,13 +8,19 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 024 — Rider and Delivery Management (COMPLETE, 2026-12-23).
+- Unit 025 — Customer Order Tracking (COMPLETE, 2026-12-24).
 
 ## In Progress
 
 - (none)
 
 ## Completed
+
+- Unit 025 — Customer Order Tracking (COMPLETE, 2026-12-24).
+  - Replaced mock order history/tracking with the signed-in customer's own persisted orders and authoritative status timeline; guest pages remain safe and show no customer records.
+  - Added `GET /api/v1/customer/orders/{order}/tracking` with customer-token authentication, 404 ownership protection, chronological order/delivery status events, current rider contact/WhatsApp link and nullable ETA. Delivery-only `on_the_way` remains distinct from Order status; no GPS claim or realtime subscription.
+  - Documented the API and web tracking contract in `context/architecture.md` §3.11.
+  - Evidence: focused customer/order/delivery regression (34 tests / 386 assertions, pass); full suite `php artisan test --compact` (204 tests / 2,121 assertions, pass); `vendor/bin/pint --dirty --format agent` (pass); `npm run types:check` (pass); `npm run build` (pass; optional Fontaine optimization notice); `git diff --check` (pass).
 
 - Unit 024 — Rider and Delivery Management (COMPLETE, 2026-12-23).
   - Added external rider records, manual rider assignments and append-only assignment/status history with optional ETA. Riders remain non-user delivery resources.
@@ -177,7 +183,7 @@ Update this file after every meaningful implementation change.
 
 ## Next Up
 
-- Unit 025 — next unit in the revised build order. Unit 008 §7, Unit 010 §7, Unit 012 §7, Unit 013 §7, Unit 014 §7, Unit 015 §7 and Unit 016 §7 assumptions remain open for confirmation; Unit 017 automatic bank-transfer verification/provider remains deferred. Unit 019's sandbox checkout revisit remains documented in `context/revisits-note/visit-003.md`.
+- Unit 026 — next in the revised build order. Unit 008 §7, Unit 010 §7, Unit 012 §7, Unit 013 §7, Unit 014 §7, Unit 015 §7 and Unit 016 §7 assumptions remain open for confirmation; Unit 017 automatic bank-transfer verification/provider remains deferred. Unit 019's sandbox checkout revisit remains documented in `context/revisits-note/visit-003.md`.
 
 ## Open Questions
 

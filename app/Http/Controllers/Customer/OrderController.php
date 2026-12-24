@@ -6,6 +6,7 @@ use App\Domains\Order\Actions\CancelOrder;
 use App\Domains\Order\Actions\CreateOrderFromCart;
 use App\Domains\Order\Enums\OrderChannel;
 use App\Domains\Order\Models\Order;
+use App\Domains\Order\Queries\SummarizeCustomerOrderTracking;
 use App\Domains\Order\Queries\SummarizeOrder;
 use App\Domains\Payment\Queries\SummarizePaymentTransaction;
 use App\Domains\Payment\Support\PaymentGatewayConfiguration;
@@ -18,6 +19,63 @@ use Inertia\Response;
 
 class OrderController
 {
+    public function index(Request $request): Response
+    {
+        $customer = $request->user();
+        $orders = $customer !== null && $customer->isCustomer() && $customer->is_active
+            ? Order::query()
+                ->where('customer_id', $customer->id)
+                ->latest('id')
+                ->get(['id', 'order_number', 'status', 'created_at'])
+                ->map(fn (Order $order): array => [
+                    'id' => $order->id,
+                    'order_number' => $order->order_number,
+                    'status' => $order->status->value,
+                    'status_label' => $order->status->label(),
+                    'created_at' => $order->created_at?->toIso8601String(),
+                ])
+                ->all()
+            : [];
+
+        return Inertia::render('customer/Orders', ['orders' => $orders]);
+    }
+
+    public function tracking(
+        Request $request,
+        SummarizeCustomerOrderTracking $summarizeCustomerOrderTracking,
+    ): Response {
+        $customer = $request->user();
+        $orders = $customer !== null && $customer->isCustomer() && $customer->is_active
+            ? Order::query()
+                ->where('customer_id', $customer->id)
+                ->latest('id')
+                ->get(['id', 'order_number', 'status'])
+                ->map(fn (Order $order): array => [
+                    'id' => $order->id,
+                    'order_number' => $order->order_number,
+                    'status_label' => $order->status->label(),
+                ])
+                ->all()
+            : [];
+
+        $selectedOrder = null;
+        $requestedOrderId = $request->query('order');
+
+        if ($customer !== null && $customer->isCustomer() && $customer->is_active) {
+            $orderQuery = Order::query()->where('customer_id', $customer->id);
+            $selectedOrder = filter_var($requestedOrderId, FILTER_VALIDATE_INT) !== false
+                ? $orderQuery->whereKey((int) $requestedOrderId)->first()
+                : $orderQuery->latest('id')->first();
+        }
+
+        return Inertia::render('customer/TrackOrder', [
+            'orders' => $orders,
+            'tracking' => $selectedOrder === null
+                ? null
+                : $summarizeCustomerOrderTracking->handle($selectedOrder),
+        ]);
+    }
+
     public function cancel(Request $request, Order $order, CancelOrder $cancelOrder): RedirectResponse
     {
         abort_unless($order->belongsToCustomer($request->user()), 404);

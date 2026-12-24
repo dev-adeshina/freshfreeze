@@ -6,6 +6,7 @@ use App\Domains\Order\Actions\CancelOrder;
 use App\Domains\Order\Actions\CreateOrderFromCart;
 use App\Domains\Order\Enums\OrderChannel;
 use App\Domains\Order\Models\Order;
+use App\Domains\Order\Queries\SummarizeCustomerOrderTracking;
 use App\Domains\Order\Queries\SummarizeOrder;
 use App\Http\Requests\Order\StoreOrderRequest;
 use Illuminate\Http\JsonResponse;
@@ -46,6 +47,18 @@ class OrderController
 
         return response()->json([
             'order' => $summarizeOrder->handle($order),
+        ]);
+    }
+
+    public function tracking(
+        Request $request,
+        Order $order,
+        SummarizeCustomerOrderTracking $summarizeCustomerOrderTracking,
+    ): JsonResponse {
+        abort_unless($order->belongsToCustomer($request->user()), 404);
+
+        return response()->json([
+            'tracking' => $summarizeCustomerOrderTracking->handle($order),
         ]);
     }
 

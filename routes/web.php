@@ -85,8 +85,8 @@ Route::get('/payments/paystack/callback', PaystackCallbackController::class)->na
 Route::get('/payments/flutterwave/callback', FlutterwaveCallbackController::class)->name('payments.flutterwave.callback');
 Route::get('/account', [CustomerProfilePageController::class, 'show'])->name('account');
 Route::get('/profile', [CustomerProfilePageController::class, 'show'])->name('profile');
-Route::inertia('/orders', 'customer/Orders')->name('orders');
-Route::inertia('/track-order', 'customer/TrackOrder')->name('track-order');
+Route::get('/orders', [OrderController::class, 'index'])->name('orders');
+Route::get('/track-order', [OrderController::class, 'tracking'])->name('track-order');
 
 Route::prefix('customer')->name('customer.')->group(function (): void {
     Route::middleware('guest:web')->group(function (): void {

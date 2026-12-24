@@ -89,6 +89,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::get('/{order}', [ApiOrderController::class, 'show'])
                     ->whereNumber('order')
                     ->name('show');
+                Route::get('/{order}/tracking', [ApiOrderController::class, 'tracking'])
+                    ->whereNumber('order')
+                    ->name('tracking');
                 Route::post('/{order}/cancel', [ApiOrderController::class, 'cancel'])
                     ->whereNumber('order')
                     ->name('cancel');

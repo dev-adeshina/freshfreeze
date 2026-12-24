@@ -311,6 +311,12 @@ Manual assignments are stored in `delivery_assignments`; reassignment closes the
 
 Delivery progression is distinct from Order status: `assigned` → `dispatched` → `on_the_way` → `delivered`. Assignment advances a packed Order to `rider_assigned`; dispatch advances it to `dispatched`; delivery advances it to `delivered`. `on_the_way` remains a Delivery-only state while the Order remains `dispatched`. Delivery operations require `delivery.manage`; the Order transition action narrowly permits that permission for delivery-owned lifecycle states and verifies the matching current assignment state.
 
+### 3.11 Customer order tracking (Unit 025)
+
+Authenticated customer API clients can request `GET /api/v1/customer/orders/{order}/tracking` with the existing Sanctum customer middleware. The response is intentionally limited to order number, authoritative order status and label, chronologically ordered order/delivery status events with ISO 8601 timestamps, and current delivery details. A non-owned order returns 404. Rider name, phone and a WhatsApp link plus estimated delivery timestamp are returned only when a current rider assignment exists; an unrecorded ETA remains `null`. Order and delivery states remain distinct, including Delivery's `on_the_way` state, and the response makes no live-location claim.
+
+The customer web `/orders` and `/track-order` pages use the authenticated customer's own persisted orders and the same tracking query. Tracking can be refreshed through an ordinary server request; Reverb subscriptions and GPS/map tracking are not part of this unit.
+
 ---
 
 ## 4. Technology Stack
