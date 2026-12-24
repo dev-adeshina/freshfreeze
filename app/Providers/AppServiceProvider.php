@@ -7,20 +7,27 @@ use App\Domains\Communication\Listeners\NotifyCustomerOfOrderStatus;
 use App\Domains\Communication\Listeners\NotifyCustomerOfPaymentVerified;
 use App\Domains\Communication\Listeners\NotifyCustomerOfRiderAssignment;
 use App\Domains\Delivery\Events\RiderAssigned;
+use App\Domains\Delivery\Models\DeliveryAssignment;
 use App\Domains\Identity\Support\PhoneNumber;
 use App\Domains\Order\Events\OrderStatusChanged;
 use App\Domains\Payment\Events\PaymentVerified;
+use App\Domains\Realtime\Events\OrderRealtimeUpdated;
+use App\Domains\Realtime\Events\StaffNotificationRealtimeUpdated;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\Events\NotificationFailed;
+use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Throwable;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -40,6 +47,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureRateLimiting();
         $this->registerNotificationListeners();
+        $this->registerRealtimeListeners();
     }
 
     protected function registerNotificationListeners(): void
@@ -48,6 +56,48 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(PaymentVerified::class, NotifyCustomerOfPaymentVerified::class);
         Event::listen(RiderAssigned::class, NotifyCustomerOfRiderAssignment::class);
         Event::listen(NotificationFailed::class, LogNotificationFailure::class);
+    }
+
+    protected function registerRealtimeListeners(): void
+    {
+        Event::listen(OrderStatusChanged::class, function (OrderStatusChanged $event): void {
+            $this->broadcastSafely(fn () => OrderRealtimeUpdated::dispatch($event->orderId));
+        });
+
+        Event::listen(RiderAssigned::class, function (RiderAssigned $event): void {
+            $orderId = DeliveryAssignment::query()
+                ->whereKey($event->deliveryAssignmentId)
+                ->value('order_id');
+
+            if (is_numeric($orderId)) {
+                $this->broadcastSafely(fn () => OrderRealtimeUpdated::dispatch((int) $orderId));
+            }
+        });
+
+        Event::listen(NotificationSent::class, function (NotificationSent $event): void {
+            if ($event->channel !== 'database') {
+                return;
+            }
+
+            $notifiable = $event->notifiable;
+
+            if (! $notifiable instanceof User || ! $notifiable->isStaff() || ! $notifiable->is_active) {
+                return;
+            }
+
+            $this->broadcastSafely(fn () => StaffNotificationRealtimeUpdated::dispatch((int) $notifiable->id));
+        });
+    }
+
+    private function broadcastSafely(callable $callback): void
+    {
+        try {
+            $callback();
+        } catch (Throwable $exception) {
+            Log::warning('Realtime broadcast dispatch failed.', [
+                'exception' => $exception,
+            ]);
+        }
     }
 
     /**

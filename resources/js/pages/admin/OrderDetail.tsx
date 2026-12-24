@@ -1,6 +1,8 @@
-import { Form, Head, Link, usePage } from '@inertiajs/react';
+import { Form, Head, Link, router, usePage } from '@inertiajs/react';
+import { useCallback } from 'react';
 import { cancel as cancelOrder, transition as transitionOrder } from '@/actions/App/Http/Controllers/Admin/Order/OrderController';
 import { index as ordersIndex } from '@/actions/App/Http/Controllers/Admin/Order/OrderController';
+import { useRealtimeRefresh } from '../../lib/useRealtimeRefresh';
 import { Alert, Badge, Button, Card, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from '../../components/ui-system';
 import AdminLayout from '../../layouts/AdminLayout';
 
@@ -18,6 +20,11 @@ type PageProps = { order: Order; allowedNextStatuses: Array<{ id: string; label:
 
 export default function AdminOrderDetail({ order, allowedNextStatuses, canManageOrders }: PageProps) {
   const { flash } = usePage<PageProps>().props;
+  const refresh = useCallback(() => {
+    router.reload({ only: ['order', 'allowedNextStatuses'] });
+  }, []);
+
+  useRealtimeRefresh('staff.operations', '.order.updated', refresh);
 
   return (
     <>

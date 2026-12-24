@@ -26,6 +26,7 @@ class AdminNotificationController
 
         return Inertia::render('admin/Notifications', [
             'notifications' => $notifications,
+            'staffUserId' => (int) $request->user('staff')->id,
         ]);
     }
 

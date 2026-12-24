@@ -24,6 +24,14 @@ Update this file after every meaningful implementation change.
 
 ## Completed
 
+- Unit 027 — Laravel Reverb Integration (COMPLETE, 2026-12-24).
+  - Dependencies verified: Unit 021 and Unit 025 complete; Unit 026 partially complete with its approved in-app+email slice implemented (push/provider deferred by Revisit 004 and not required by Unit 027). Reverb package/config and Echo were already present; no new dependencies added.
+  - Added authenticated private channels in `routes/channels.php`: `customers.{customerId}.orders` (own active customer, `web`), `staff.operations` and `staff.{staffId}.notifications` (active staff, `staff`, own ID for notifications). All channels are private; no public streaming.
+  - Added Realtime domain broadcast events (`OrderRealtimeUpdated`, `StaffNotificationRealtimeUpdated`) with minimal identifier-only payloads (`order_id` / `staff_user_id`) and no payment secrets, customer contact details or totals. After-commit listeners in `AppServiceProvider` map order status changes, rider assignments and staff database notifications to broadcasts; dispatch failures are caught and logged without affecting persisted state.
+  - Customer `/track-order`, admin `/admin/orders`, `/admin/orders/{order}` and `/admin/notifications` subscribe through a shared `useRealtimeRefresh` Echo hook and refetch authoritative Inertia props from Laravel after events and on reconnect.
+  - Documented channel/authorization/payload contract and §7 private-only assumption in `context/architecture.md` §10.3; documented Reverb env variables in `.env.example` (placeholders, no secrets). Deployment topology remains open (§14 #20).
+  - Evidence: targeted baseline notification/order/delivery/tracking tests passed before changes (26 tests / 307 assertions); new `tests/Feature/ReverbIntegrationTest.php` passed (8 tests / 123 assertions) covering channel authorization/denials, minimal payloads, after-commit event mapping, failure isolation, Inertia partial-reload refetch after invalidation and page identifiers; full suite `php artisan test --compact` passed (219 tests / 2,285 assertions); `vendor/bin/pint --dirty --format agent`, `npm run types:check`, `npm run build`, `git diff --check` passed.
+
 - Unit 025 — Customer Order Tracking (COMPLETE, 2026-12-24).
   - Replaced mock order history/tracking with the signed-in customer's own persisted orders and authoritative status timeline; guest pages remain safe and show no customer records.
   - Added `GET /api/v1/customer/orders/{order}/tracking` with customer-token authentication, 404 ownership protection, chronological order/delivery status events, current rider contact/WhatsApp link and nullable ETA. Delivery-only `on_the_way` remains distinct from Order status; no GPS claim or realtime subscription.
@@ -191,7 +199,7 @@ Update this file after every meaningful implementation change.
 
 ## Next Up
 
-- Unit 027 — pending completion of Unit 026. Unit 008 §7, Unit 010 §7, Unit 012 §7, Unit 013 §7, Unit 014 §7, Unit 015 §7 and Unit 016 §7 assumptions remain open for confirmation; Unit 017 automatic bank-transfer verification/provider remains deferred. Unit 019's sandbox checkout revisit remains documented in `context/revisits-note/visit-003.md`.
+- Resolve deferred Unit 026 push/provider scope (Revisit 004). Unit 008 §7, Unit 010 §7, Unit 012 §7, Unit 013 §7, Unit 014 §7, Unit 015 §7 and Unit 016 §7 assumptions remain open for confirmation; Unit 017 automatic bank-transfer verification/provider remains deferred. Unit 019's sandbox checkout revisit remains documented in `context/revisits-note/visit-003.md`.
 
 ## Open Questions
 

@@ -1,5 +1,7 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, router } from '@inertiajs/react';
+import { useCallback } from 'react';
 import { markAsRead } from '@/actions/App/Http/Controllers/Admin/AdminNotificationController';
+import { useRealtimeRefresh } from '../../lib/useRealtimeRefresh';
 import AdminLayout from '../../layouts/AdminLayout';
 import { Card, EmptyState } from '../../components/ui-system';
 
@@ -17,6 +19,7 @@ type PageProps = {
     data: NotificationRow[];
     links: Array<{ url: string | null; label: string; active: boolean }>;
   };
+  staffUserId: number;
 };
 
 function paginationLabel(label: string): string {
@@ -26,7 +29,13 @@ function paginationLabel(label: string): string {
     .replace(/<[^>]*>/g, '');
 }
 
-export default function Notifications({ notifications }: PageProps) {
+export default function Notifications({ notifications, staffUserId }: PageProps) {
+  const refresh = useCallback(() => {
+    router.reload({ only: ['notifications'] });
+  }, []);
+
+  useRealtimeRefresh(`staff.${staffUserId}.notifications`, '.notification.updated', refresh, [staffUserId]);
+
   return (
     <AdminLayout title="Notifications" description="Updates addressed to your staff account.">
       <Head title="Notifications" />

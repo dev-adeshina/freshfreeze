@@ -1,4 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useCallback } from 'react';
+import { useRealtimeRefresh } from '../../lib/useRealtimeRefresh';
 import AccountLayout from '../../layouts/AccountLayout';
 import { Badge, Button, Card } from '../../components/ui-system';
 
@@ -35,8 +37,19 @@ interface Tracking {
 type PageProps = {
   orders: CustomerOrder[];
   tracking: Tracking | null;
+  customerId: number | null;
   [key: string]: unknown;
 };
+
+function CustomerOrderRealtime({ customerId }: { customerId: number }) {
+  const refresh = useCallback(() => {
+    router.reload({ only: ['tracking', 'orders'] });
+  }, []);
+
+  useRealtimeRefresh(`customers.${customerId}.orders`, '.order.updated', refresh, [customerId]);
+
+  return null;
+}
 
 function formatTimestamp(value: string | null): string {
   if (!value) return 'Time unavailable';
@@ -49,11 +62,12 @@ function formatTimestamp(value: string | null): string {
 }
 
 export default function TrackOrder() {
-  const { orders, tracking } = usePage<PageProps>().props;
+  const { orders, tracking, customerId } = usePage<PageProps>().props;
 
   return (
     <AccountLayout title="Track your order" description="See the latest order and delivery updates recorded by FRESH FREEZE.">
       <Head title="FRESH FREEZE | Track order" />
+      {customerId !== null && tracking !== null && <CustomerOrderRealtime customerId={customerId} />}
       <div className="space-y-6">
         {orders.length > 0 && (
           <Card>

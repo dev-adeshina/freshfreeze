@@ -1,5 +1,7 @@
-import { Form, Head, Link, usePage } from '@inertiajs/react';
+import { Form, Head, Link, router, usePage } from '@inertiajs/react';
+import { useCallback } from 'react';
 import { index as ordersIndex, show as showOrder } from '@/actions/App/Http/Controllers/Admin/Order/OrderController';
+import { useRealtimeRefresh } from '../../lib/useRealtimeRefresh';
 import { Alert, Badge, Button, Card, EmptyState, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, TextInput } from '../../components/ui-system';
 import AdminLayout from '../../layouts/AdminLayout';
 
@@ -33,6 +35,11 @@ function statusTone(status: string) {
 
 export default function AdminOrders({ orders, filters, statusOptions, canManageOrders }: PageProps) {
   const { flash } = usePage<PageProps>().props;
+  const refresh = useCallback(() => {
+    router.reload({ only: ['orders'] });
+  }, []);
+
+  useRealtimeRefresh('staff.operations', '.order.updated', refresh);
 
   return (
     <>

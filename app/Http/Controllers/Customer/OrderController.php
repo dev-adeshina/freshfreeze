@@ -73,6 +73,9 @@ class OrderController
             'tracking' => $selectedOrder === null
                 ? null
                 : $summarizeCustomerOrderTracking->handle($selectedOrder),
+            'customerId' => $customer !== null && $customer->isCustomer() && $customer->is_active
+                ? (int) $customer->id
+                : null,
         ]);
     }
 

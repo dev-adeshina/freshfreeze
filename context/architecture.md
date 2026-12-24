@@ -840,17 +840,21 @@ The main repository must expose the necessary API contract for supported channel
 
 The push provider and notification preferences remain undecided.
 
-### 10.3 Real-time updates
+### 10.3 Real-time updates (Unit 027)
 
-Laravel Reverb may broadcast events such as:
+Laravel Reverb delivers selected updates over **authenticated private channels only**; no public event streaming is enabled. Channel authorization is defined in `routes/channels.php`:
 
-- Order status changes.
-- Rider assignments.
-- Relevant administrative notifications.
+| Private channel | Authorized subscribers | Purpose |
+|---|---|---|
+| `customers.{customerId}.orders` | Active customer on the `web` guard, matching own ID | Order status and delivery/rider updates for own orders |
+| `staff.operations` | Active staff on the `staff` guard | Administrative order status and rider-assignment updates |
+| `staff.{staffId}.notifications` | Active staff on the `staff` guard, matching own ID | Staff database-notification updates |
 
-Reverb is a delivery mechanism for updates only.
+Broadcast events (`App\Domains\Realtime\Events`) are emitted only for selected facts: order status changes, rider assignments, and staff database notifications. Payloads are minimal identifiers (for example `order_id` or `staff_user_id`) with no customer contact details, order totals or payment secrets. Dispatch happens after the database transaction commits, and broadcast/dispatch failures are caught and logged so they never roll back or block persisted business state. Reverb and queued broadcast jobs are delivery mechanisms only.
 
-The authoritative status is always read from MySQL through the main application.
+Customer tracking and admin order/notification pages subscribe through Laravel Echo and treat each message as an invalidation hint, refetching authoritative state from Laravel (MySQL) after events and on WebSocket reconnect. Ordinary page refresh/polling remains available when disconnected.
+
+**Assumption recorded for Unit 027 §7:** all real-time channels are private; deployment topology (Reverb server and queue worker placement/sizing) remains an open architecture decision (§14, #20).
 
 ---
 
