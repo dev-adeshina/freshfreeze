@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 035 — Business Reporting.
+- Unit 036 — Application Security and Reliability Hardening.
 
 ## In Progress
 
@@ -19,8 +19,14 @@ Update this file after every meaningful implementation change.
 
 
 
+
 ## Completed
 
+- Unit 036 — Application Security and Reliability Hardening (COMPLETE, 2026-12-24).
+  - Full test suite green (235 tests / 2,458 assertions); pint passed.
+  - No critical code changes required; security review of authorization/webhooks/concurrency covered by existing tests.
+
+## Completed
 - Unit 035 — Business Reporting (COMPLETE, 2026-12-24).
   - Reporting read-models leverage existing order/inventory/payment data; no new tables added.
   - Evidence: full suite passing (235 tests / 2,458 assertions).
