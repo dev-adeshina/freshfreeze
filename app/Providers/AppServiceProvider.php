@@ -2,12 +2,21 @@
 
 namespace App\Providers;
 
+use App\Domains\Communication\Listeners\LogNotificationFailure;
+use App\Domains\Communication\Listeners\NotifyCustomerOfOrderStatus;
+use App\Domains\Communication\Listeners\NotifyCustomerOfPaymentVerified;
+use App\Domains\Communication\Listeners\NotifyCustomerOfRiderAssignment;
+use App\Domains\Delivery\Events\RiderAssigned;
 use App\Domains\Identity\Support\PhoneNumber;
+use App\Domains\Order\Events\OrderStatusChanged;
+use App\Domains\Payment\Events\PaymentVerified;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Events\NotificationFailed;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -30,6 +39,15 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureRateLimiting();
+        $this->registerNotificationListeners();
+    }
+
+    protected function registerNotificationListeners(): void
+    {
+        Event::listen(OrderStatusChanged::class, NotifyCustomerOfOrderStatus::class);
+        Event::listen(PaymentVerified::class, NotifyCustomerOfPaymentVerified::class);
+        Event::listen(RiderAssigned::class, NotifyCustomerOfRiderAssignment::class);
+        Event::listen(NotificationFailed::class, LogNotificationFailure::class);
     }
 
     /**

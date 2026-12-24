@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\Cart\CartController;
 use App\Http\Controllers\Api\V1\Catalog\ProductCategoryController as CatalogCategoryController;
 use App\Http\Controllers\Api\V1\Catalog\ProductController as CatalogProductController;
 use App\Http\Controllers\Api\V1\Customer\CustomerAddressController;
+use App\Http\Controllers\Api\V1\Customer\CustomerNotificationController;
 use App\Http\Controllers\Api\V1\Customer\CustomerProfileController;
 use App\Http\Controllers\Api\V1\Delivery\DeliveryZoneController as ApiDeliveryZoneController;
 use App\Http\Controllers\Api\V1\HealthController;
@@ -57,6 +58,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         ->group(function (): void {
             Route::get('/profile', [CustomerProfileController::class, 'show'])->name('profile.show');
             Route::put('/profile', [CustomerProfileController::class, 'update'])->name('profile.update');
+            Route::get('/notifications', [CustomerNotificationController::class, 'index'])->name('notifications.index');
+            Route::post('/notifications/{notification}/read', [CustomerNotificationController::class, 'markAsRead'])
+                ->whereUuid('notification')
+                ->name('notifications.read');
 
             Route::get('/addresses', [CustomerAddressController::class, 'index'])->name('addresses.index');
             Route::post('/addresses', [CustomerAddressController::class, 'store'])->name('addresses.store');

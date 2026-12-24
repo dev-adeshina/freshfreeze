@@ -827,14 +827,18 @@ The main application owns server-side notification dispatch and notification rec
 
 The mobile repository owns device-side push registration and handling.
 
-The main repository must expose the necessary API contract for:
+For the Unit 026 launch slice, in-app database notifications and email are approved. In-app records are written after a supported business event commits; email delivery is queued through Laravel's configured mailer. Notification content is managed in the Communication domain and is mapped from order status changes, payment verification and rider assignment.
+
+Push delivery and the provider-owned device-token API remain undecided and are not part of the approved launch slice. Do not register or store mobile device tokens until a push provider and token contract are approved. Deferred push/provider/device-token scope is recorded in `context/revisits-note/visit-004.md`.
+
+The main repository must expose the necessary API contract for supported channels and, once push is approved:
 
 - Registering device tokens.
 - Updating device registrations.
 - Removing/unregistering device tokens.
 - Managing supported notification preferences.
 
-The push provider and exact notification channels remain undecided.
+The push provider and notification preferences remain undecided.
 
 ### 10.3 Real-time updates
 

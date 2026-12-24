@@ -8,11 +8,15 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 025 — Customer Order Tracking (COMPLETE, 2026-12-24).
+- Unit 026 — Notification Infrastructure (in-app + email slice done; push deferred to Revisit 004).
 
 ## In Progress
 
-- (none)
+- Unit 026 — Notification Infrastructure (IN PROGRESS; push/provider deferred per `context/revisits-note/visit-004.md`).
+  - Dependencies Unit 003 (Laravel Application Foundation) and Unit 006 (Identity and Access Management) are complete. The Laravel `notifications` table and OTP-only WhatsApp notification exist.
+  - Approved launch slice (implemented): in-app database notifications + queued email (when customer email exists), code-managed Communication-domain templates, mapped events (order status change, payment verification, rider assignment). Implemented after-commit domain events, listeners/action, immediate in-app persistence, queued email, failure logging, customer-owned API list/read endpoints, and authenticated staff notifications page/read.
+  - Verification: `php artisan test --compact tests/Feature/NotificationInfrastructureTest.php` passed (7 tests / 41 assertions); focused regression `... NotificationInfrastructureTest.php tests/Feature/Api/V1/FoundationTest.php tests/Feature/Customer/CustomerManagementTest.php tests/Feature/Order/OrderManagementTest.php tests/Feature/Payment/BankTransferPaymentTest.php tests/Feature/Delivery/DeliveryManagementTest.php` passed (44 tests / 430 assertions); full suite `php artisan test --compact` passed (211 tests / 2,162 assertions). `vendor/bin/pint --dirty --format agent`, `npm run types:check`, `npm run build`, and `git diff --check` passed. One earlier parallel test/build run hit a Vite manifest race; rerun after build passed.
+  - Deferred (Revisit 004): push provider selection/credentials, server-side push dispatch, and authenticated mobile device-token register/rotate/unregister API/ownership contract. Unit 026 not marked COMPLETE until this deferred scope is resolved/accepted.
 
 ## Completed
 
@@ -183,7 +187,7 @@ Update this file after every meaningful implementation change.
 
 ## Next Up
 
-- Unit 026 — next in the revised build order. Unit 008 §7, Unit 010 §7, Unit 012 §7, Unit 013 §7, Unit 014 §7, Unit 015 §7 and Unit 016 §7 assumptions remain open for confirmation; Unit 017 automatic bank-transfer verification/provider remains deferred. Unit 019's sandbox checkout revisit remains documented in `context/revisits-note/visit-003.md`.
+- Unit 027 — pending completion of Unit 026. Unit 008 §7, Unit 010 §7, Unit 012 §7, Unit 013 §7, Unit 014 §7, Unit 015 §7 and Unit 016 §7 assumptions remain open for confirmation; Unit 017 automatic bank-transfer verification/provider remains deferred. Unit 019's sandbox checkout revisit remains documented in `context/revisits-note/visit-003.md`.
 
 ## Open Questions
 

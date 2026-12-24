@@ -5,6 +5,7 @@ namespace App\Domains\Payment\Actions;
 use App\Domains\Order\Actions\ConfirmVerifiedOrderPayment;
 use App\Domains\Payment\Enums\PaymentProvider;
 use App\Domains\Payment\Enums\PaymentStatus;
+use App\Domains\Payment\Events\PaymentVerified;
 use App\Domains\Payment\Models\PaymentTransaction;
 use App\Domains\Payment\Models\PaymentTransactionAudit;
 use App\Domains\Payment\Support\ResolvePaymentGateway;
@@ -74,6 +75,7 @@ class VerifyProviderPayment
                 $event = 'gateway_verified';
                 $fromStatus = PaymentStatus::Pending;
                 $toStatus = PaymentStatus::Success;
+                PaymentVerified::dispatch($transaction->id);
             } elseif ($verification->status === PaymentStatus::Failed && $transaction->canTransitionTo(PaymentStatus::Failed)) {
                 $transaction->forceFill([
                     'status' => PaymentStatus::Failed,

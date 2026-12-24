@@ -6,6 +6,7 @@ use App\Domains\Delivery\Enums\DeliveryStatus;
 use App\Domains\Fulfillment\Queries\CheckOrderFulfillmentReadiness;
 use App\Domains\Inventory\Enums\PreOrderStatus;
 use App\Domains\Order\Enums\OrderStatus;
+use App\Domains\Order\Events\OrderStatusChanged;
 use App\Domains\Order\Models\Order;
 use App\Domains\Payment\Enums\PaymentStatus;
 use App\Models\User;
@@ -124,6 +125,8 @@ class TransitionOrderStatus
                 'to_status' => $nextStatus,
                 'actor_id' => $actor->id,
             ]);
+
+            OrderStatusChanged::dispatch($lockedOrder->id, $currentStatus, $nextStatus);
 
             return $lockedOrder->refresh();
         });

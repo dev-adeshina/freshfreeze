@@ -3,6 +3,7 @@
 namespace App\Domains\Delivery\Actions;
 
 use App\Domains\Delivery\Enums\DeliveryStatus;
+use App\Domains\Delivery\Events\RiderAssigned;
 use App\Domains\Delivery\Models\DeliveryAssignment;
 use App\Domains\Delivery\Models\DeliveryAssignmentHistory;
 use App\Domains\Delivery\Models\Rider;
@@ -128,6 +129,8 @@ class AssignRiderToOrder
                 $status,
                 $estimatedDeliveryAt,
             );
+
+            RiderAssigned::dispatch($assignment->id);
 
             if ($lockedOrder->status === OrderStatus::Packing) {
                 $this->transitionOrderStatus->handle($lockedOrder, OrderStatus::RiderAssigned, $actor);

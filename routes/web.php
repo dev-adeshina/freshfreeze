@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminNotificationController;
 use App\Http\Controllers\Admin\Catalog\ProductCategoryController as AdminProductCategoryController;
 use App\Http\Controllers\Admin\Catalog\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\Delivery\DeliveryOperationsController as AdminDeliveryOperationsController;
@@ -132,6 +133,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::middleware(['auth:staff', 'account.type:staff'])->group(function (): void {
         Route::post('/logout', [StaffAuthController::class, 'destroy'])->name('logout');
         Route::inertia('/', 'admin/Dashboard')->name('dashboard');
+        Route::get('/notifications', [AdminNotificationController::class, 'index'])->name('notifications.index');
+        Route::post('/notifications/{notification}/read', [AdminNotificationController::class, 'markAsRead'])
+            ->whereUuid('notification')
+            ->name('notifications.read');
 
         Route::get('/products', [AdminProductController::class, 'index'])->name('products');
 

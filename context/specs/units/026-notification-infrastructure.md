@@ -1,9 +1,9 @@
 # Unit 026: Notification Infrastructure
 
-- **Status:** Not started
+- **Status:** In progress (in-app + email slice implemented; push/provider deferred — see `context/revisits-note/visit-004.md`)
 - **Build order:** 26 of 40
 - **System boundary:** Notification domain boundary
-- **Visible result:** The backend can create, queue, record and display notifications triggered by supported business events.
+- **Visible result:** The backend can create, queue, record and display notifications triggered by supported business events (approved launch slice: in-app + email).
 - **Unit type:** Implementation
 
 ## 1. Objective
@@ -15,14 +15,17 @@ Deliver the visible result above within this unit's system boundary. Implement o
 
 ## 2. Scope
 
-- Define notification types and event-to-notification mapping.
+### Implemented (approved launch slice)
+- Define notification types and event-to-notification mapping (order status change, payment verification, rider assignment).
 - Persist in-app notification records and read state.
-- Dispatch supported channels only after channel selection is approved.
-- Queue outbound notification side effects.
-- Record delivery/failure metadata where providers expose it.
+- Dispatch supported approved channels (in-app + email); email queued as an outbound side effect.
+- Record delivery/failure metadata where providers expose it (notification failures logged).
 - Provide customer/admin notification listing and mark-as-read endpoints.
-- Provide authenticated API support for registering, rotating and unregistering mobile device tokens, associating tokens with the authenticated customer and respecting notification preferences.
-- Own server-side push dispatch, provider credentials/configuration, event authorization and delivery/failure handling; the mobile repository owns device-side SDK integration and presentation.
+
+### Deferred (Revisit 004 — `context/revisits-note/visit-004.md`)
+- Push provider selection and server-side provider credentials/configuration.
+- Authenticated API support for registering, rotating and unregistering mobile device tokens, associating tokens with the authenticated customer and respecting notification preferences.
+- Server-side push dispatch, push event authorization, and push delivery/failure handling; the mobile repository owns device-side SDK integration and presentation.
 
 ## 3. Dependencies
 
@@ -96,18 +99,22 @@ It must also demonstrate that previously completed dependencies remain intact an
 
 ## 4. Acceptance Criteria
 
+### Active (in-app + email slice)
 - Notification failure does not roll back a completed order/payment/inventory transaction.
 - Jobs are retry-safe and do not duplicate business actions.
 - Users can access only their own notifications.
 - Message templates/content are not hard-coded across unrelated domains.
 - Delivery failures are observable.
 
+### Deferred to Revisit 004 (push/provider)
 - Device tokens are bound to the authenticated customer and cannot be registered for another customer's account.
 - Push-provider failure cannot change order or payment state.
+- Authenticated device-token register/rotate/unregister contract and server-side push dispatch behave as specified.
 
 ## 5. Explicit Exclusions
 
 - Do not assume all channels (push, WhatsApp, email, in-app) are required at launch.
+- Push notification delivery/provider selection and device-token API/contract are deferred (see Revisit 004); do not implement or store device tokens until approved.
 - Do not implement WhatsApp provider integration itself.
 
 ## 6. Verification Checklist
@@ -116,16 +123,17 @@ It must also demonstrate that previously completed dependencies remain intact an
 
 Before marking this unit complete:
 
-- [ ] Confirm every acceptance criterion has been demonstrated.
-- [ ] Run the relevant automated tests and record the result.
-- [ ] Confirm no unrelated files, domains or dependencies were changed.
-- [ ] Update `progress-tracker.md` with status, completion date and evidence.
-- [ ] Update the relevant project documentation if an approved implementation decision changed.
-- [ ] Record any unresolved issue as a blocker or decision; do not silently guess.
+- [x] Confirm every active (in-app + email) acceptance criterion has been demonstrated (see progress tracker evidence).
+- [x] Run the relevant automated tests and record the result.
+- [x] Confirm no unrelated files, domains or dependencies were changed (pre-existing `context/prompts/default.md` edit preserved/excluded).
+- [x] Update `progress-tracker.md` with status and evidence.
+- [x] Update the relevant project documentation if an approved implementation decision changed.
+- [x] Record unresolved push/provider/device-token scope as Revisit 004 (do not silently guess). Push-slice completion remains deferred to Revisit 004.
 
-## 7. Decisions to Confirm
+## 7. Decisions / Revisit
 
-- Confirm launch channels, template administration and providers.
+- Launch channels (approved): in-app + email. Templates are code-managed in the Communication domain for the current mapped events.
+- Deferred to `context/revisits-note/visit-004.md`: push provider selection, server-side push credentials/dispatch, and mobile device-token register/rotate/unregister API/contract.
 
 Resolve only decisions that block this unit. Do not expand the unit to settle unrelated future questions. Where a decision remains open, preserve the boundary and document the assumption before proceeding.
 

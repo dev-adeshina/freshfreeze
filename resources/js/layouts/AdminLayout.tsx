@@ -1,4 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
+import { index as adminNotificationsIndex } from '@/routes/admin/notifications';
 import type { PropsWithChildren, ReactNode } from 'react';
 import { useState } from 'react';
 import { Dropdown } from '../components/ui-system';
@@ -39,6 +40,10 @@ export const adminNavigation: Array<{ section: string; items: AdminNavItem[] }> 
       { label: 'Customers', href: '/admin/customers' },
       { label: 'Staff', href: '/admin/staff' },
     ],
+  },
+  {
+    section: 'Account',
+    items: [{ label: 'Notifications', href: adminNotificationsIndex.url() }],
   },
 ];
 
