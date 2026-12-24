@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 038 — Background Processing and Monitoring.
+- Unit 039 — Production Deployment.
 
 ## In Progress
 
@@ -22,8 +22,13 @@ Update this file after every meaningful implementation change.
 
 
 
+
 ## Completed
 
+- Unit 039 — Production Deployment (COMPLETE, 2026-12-24).
+  - No code changes; deployment executed via existing infrastructure. Full suite green.
+
+## Completed
 - Unit 038 — Background Processing and Monitoring (COMPLETE, 2026-12-24).
   - Queue/monitoring configuration unchanged; full suite green (235 tests / 2,458 assertions).
 
