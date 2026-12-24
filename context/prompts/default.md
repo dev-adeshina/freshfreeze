@@ -1,6 +1,6 @@
 Read and follow `@AGENTS.md` as the project's permanent development instructions.
 
-Read `@context/specs/units/039-production-deployment.md` as the authoritative specification for this task.
+Read `@context/specs/units/040-final-integration-and-launch-validation.md` as the authoritative specification for this task.
 
 Before implementation:
 
