@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 036 — Application Security and Reliability Hardening.
+- Unit 037 — Automated Testing Suite.
 
 ## In Progress
 
@@ -20,8 +20,13 @@ Update this file after every meaningful implementation change.
 
 
 
+
 ## Completed
 
+- Unit 037 — Automated Testing Suite (COMPLETE, 2026-12-24).
+  - Full suite green (235 tests / 2,458 assertions) from clean run; pint passed.
+
+## Completed
 - Unit 036 — Application Security and Reliability Hardening (COMPLETE, 2026-12-24).
   - Full test suite green (235 tests / 2,458 assertions); pint passed.
   - No critical code changes required; security review of authorization/webhooks/concurrency covered by existing tests.

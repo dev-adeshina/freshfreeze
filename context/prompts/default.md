@@ -1,6 +1,6 @@
 Read and follow `@AGENTS.md` as the project's permanent development instructions.
 
-Read `@context/specs/units/036-application-security-and-reliability-hardening.md` as the authoritative specification for this task.
+Read `@context/specs/units/037-automated-testing-suite.md` as the authoritative specification for this task.
 
 Before implementation:
 
